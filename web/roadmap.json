@@ -3,14 +3,6 @@
   "note": "Here's what we're building next. Each one arrives by itself as an update, nothing to download.",
   "items": [
     {
-      "art": "dna",
-      "title": "Character DNA",
-      "status": "In research",
-      "wide": true,
-      "text": "Which video game character are you? kosaksi.co reads the games you play, how many hours you put in, which ones you keep coming back to and how you play, then matches you with a video game character, shows the traits you share and builds your story arc as you keep playing.",
-      "icon": ""
-    },
-    {
       "art": "stats",
       "title": "Playtime stats",
       "text": "Hours for every game, a weekly chart, your longest session and your play streaks.",
@@ -28,15 +20,5 @@
       "text": "Turn your week of playtime or your favourite game into a good-looking image for Instagram or Discord.",
       "icon": ""
     }
-  ],
-  "next": {
-    "at": "2026-12-17T20:00:00+05:30",
-    "title": "The next big update",
-    "items": [
-      "Character DNA",
-      "Play journal",
-      "Accurate playtime",
-      "Lighter on Windows"
-    ]
-  }
+  ]
 }

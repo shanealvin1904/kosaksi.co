@@ -1278,12 +1278,11 @@ class TestComingSoon(unittest.TestCase):
         updater._roadmap_cache.update(at=0.0, data=None)
         self.addCleanup(updater._roadmap_cache.update, at=0.0, data=None)
 
-    def test_bundled_list_has_the_four_planned_features(self):
+    def test_bundled_list_has_the_planned_features(self):
         with open(self.BUNDLED, encoding="utf-8") as f:
             r = updater.clean_roadmap(json.load(f))
         self.assertEqual([i["title"] for i in r["items"]],
-                         ["Character DNA", "Playtime stats", "Poster rotation", "Shareable card"])
-        self.assertTrue(r["items"][0]["wide"] and r["items"][0]["status"] == "In research")
+                         ["Playtime stats", "Poster rotation", "Shareable card"])   # Character DNA shipped in 1.5.0
 
     def test_online_copy_wins_and_is_cached(self):
         calls = []
@@ -1304,7 +1303,7 @@ class TestComingSoon(unittest.TestCase):
             updater._roadmap_cache.update(at=0.0, data=None)
             r = updater.roadmap(self.BUNDLED, fetch=fetch, now=5)
             self.assertEqual(r["source"], "built-in")
-            self.assertEqual(len(r["items"]), 4)
+            self.assertEqual(len(r["items"]), 3)
 
     def test_nothing_anywhere_gives_an_empty_list(self):
         r = updater.roadmap("/nonexistent/roadmap.json", fetch=lambda url: b"{}", now=5)
@@ -1331,7 +1330,7 @@ class TestComingSoon(unittest.TestCase):
             with mock.patch.object(updater, "ROADMAP_URL", "http://127.0.0.1:9/none"):
                 code, j = TestAPI.call(self, "/api/roadmap")
             self.assertEqual(code, 200)
-            self.assertEqual(j["items"][0]["title"], "Character DNA")
+            self.assertEqual(j["items"][0]["title"], "Playtime stats")
         finally:
             TestAPI.tearDownClass.__func__(TestComingSoon)
 
@@ -1348,10 +1347,10 @@ class TestLaunchCountdown(unittest.TestCase):
         for n in (None, {}, {"at": "tomorrow"}, {"at": "2026-12-17T20:00:00"}, {"at": 5}):
             self.assertIsNone(updater.clean_next(n))
 
-    def test_bundled_list_counts_down_to_17_december_8pm_india(self):
+    def test_after_the_launch_there_is_no_countdown_until_a_new_one_is_set(self):
         with open(TestComingSoon.BUNDLED, encoding="utf-8") as f:
             r = updater.clean_roadmap(json.load(f))
-        self.assertEqual(time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["next"]["ts"])), "2026-12-17 14:30")
+        self.assertIsNone(r.get("next"))
 
     def test_the_updater_checks_right_after_launch(self):
         u = updater.Updater("1.4.4", True, {})

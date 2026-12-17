@@ -69,7 +69,7 @@ IS_WINDOWS = sys.platform == "win32"
 # kosaksi.co's own Discord Application ID, used for "Log in with Discord" and as the default.
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
-APP_VERSION = "1.4.7"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.5.0"   # a newer kosaksi.co replaces an older one that is still running
 EMBLEM_URL = "https://raw.githubusercontent.com/shanealvin1904/kosaksi.co/main/assets/emblems/%s.png"
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this

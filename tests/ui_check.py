@@ -517,26 +517,19 @@ with sync_playwright() as pw:
         check("from source code it offers the download page", pg.inner_text("#uAction") == "Download")
         pg.wait_for_selector("#soonBox .soon", timeout=12000)
         soon = pg.inner_text("#soonList")
-        check("Coming soon lists the four planned features",
-              pg.locator("#soonList .soon").count() == 4 and all(t in soon for t in ("Character DNA", "Playtime stats", "Poster rotation", "Shareable card")) and "Animated posters" not in soon)
+        check("Coming soon lists the planned features (Character DNA shipped in 1.5.0)",
+              pg.locator("#soonList .soon").count() == 3 and all(t in soon for t in ("Playtime stats", "Poster rotation", "Shareable card"))
+              and "Character DNA" not in soon)
         if shots:
             pg.screenshot(path=os.path.join(shots, "12-updates.png"))
             pg.wait_for_timeout(1200)
             pg.locator("#soonBox").screenshot(path=os.path.join(shots, "12b-coming-soon.png"))
-        pg.wait_for_selector("#cdBox", state="visible", timeout=5000)
-        check("Coming soon counts down to the next update", pg.inner_text("#cdTitle") and len(pg.inner_text("#cdD")) == 2
-              and "Character DNA" in pg.inner_text("#cdItems") and "December" in pg.inner_text("#cdWhen"))
-        s1 = pg.inner_text("#cdS"); pg.wait_for_timeout(1300)
-        check("the countdown ticks", pg.inner_text("#cdS") != s1)
-        if shots:
-            pg.locator("#soonBox .soonhero").screenshot(path=os.path.join(shots, "12d-countdown.png"))
+        check("no countdown until the next launch is set", not pg.is_visible("#cdBox"))
         check("each planned feature has its own moving preview",
-              all(pg.locator("#soonList " + c).count() == 1 for c in (".pv-dna", ".pv-stats", ".pv-rot", ".pv-share")))
-        check("Character DNA names a video game character and their game",
-              pg.inner_text("#sdName") and pg.inner_text("#sdGame") and pg.inner_text("#sdMatch").endswith("%"))
+              all(pg.locator("#soonList " + c).count() == 1 for c in (".pv-stats", ".pv-rot", ".pv-share")))
         check("no emojis anywhere in Coming soon", not __import__("re").search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", pg.inner_text("#soonBox") + pg.inner_text("#soonStrip")))
         pg.click("[data-page=library]")
-        check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower() and "Next update in" in pg.inner_text("#soonStrip"))
+        check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower() and "Next update in" not in pg.inner_text("#soonStrip"))
         if shots:
             pg.wait_for_timeout(600)
             pg.locator("#soonStrip").screenshot(path=os.path.join(shots, "12c-coming-soon-strip.png"))
