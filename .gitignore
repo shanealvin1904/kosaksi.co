@@ -9,3 +9,4 @@ build-log.txt
 tools/*.txt
 .buildenv/
 _bundled.py
+_edition.json

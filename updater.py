@@ -131,8 +131,57 @@ def parse_version(v):
     return tuple(int(x or 0) for x in m.groups()) if m else (0, 0, 0)
 
 
+TOKEN = ""                       # a special edition's read-only key for its private repository (see use_repo)
+
+
+def use_repo(repo, token=""):
+    """Read releases from another repository (a special edition's private one), with its read-only key."""
+    global UPDATE_REPO, RELEASES_API, RELEASES_PAGE, RAW_FILE, TOKEN
+    UPDATE_REPO = repo
+    RELEASES_API = "https://api.github.com/repos/%s/releases?per_page=15" % repo
+    RELEASES_PAGE = "https://github.com/%s/releases" % repo
+    RAW_FILE = "https://raw.githubusercontent.com/%s/%%s/CHANGELOG.md" % repo
+    TOKEN = token or ""
+
+
+def _headers(url, extra=None):
+    h = dict(UA, **(extra or {}))
+    if TOKEN and (urllib.parse.urlsplit(url).hostname or "").lower() == "api.github.com":
+        h["Authorization"] = "Bearer " + TOKEN       # only ever to GitHub's API, never to a download server
+    return h
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow GitHub's redirect to its download servers only, and drop the key on the way."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        host = (urllib.parse.urlsplit(newurl).hostname or "").lower()
+        if not newurl.startswith("https://") or host not in UPDATE_HOSTS:
+            raise UpdateError("The update tried to come from somewhere else, so it wasn't downloaded.")
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            for k in [k for k in new.headers if k.lower() == "authorization"]:
+                del new.headers[k]
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
+
+# A special edition (edition.py) has its own channel: it only takes releases tagged "<channel>-v1.2.3", and the
+# ordinary app, which reads plain "v1.2.3" tags only, never takes those.
+CHANNEL = ""
+
+
+def release_version(tag):
+    """The version of a release on this copy's channel, or (0, 0, 0) for a release that isn't for it."""
+    t = str(tag or "").strip()
+    if CHANNEL:
+        if not t.lower().startswith(CHANNEL + "-v"):
+            return (0, 0, 0)
+        t = t[len(CHANNEL) + 1:]
+    return parse_version(t)
+
+
 def _get_json(url, timeout=15):
-    req = urllib.request.Request(url, headers=UA)
+    req = urllib.request.Request(url, headers=_headers(url))
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -201,6 +250,31 @@ def _latest_without_api():
                          "digest": ("sha256:" + sums[n]) if n in sums else ""} for n in ASSET_NAMES]}]
 
 
+RELEASES_FEED = os.environ.get("KOSAKSI_RELEASES_FEED") or "https://github.com/%s/releases.atom" % UPDATE_REPO
+
+
+def _get_text(url, limit=500000):
+    req = urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return r.read(limit).decode("utf-8", "replace")
+
+
+def _channel_without_api():
+    """A special edition's newest release from GitHub's public releases feed (no API limit; it lists
+    pre-releases too): the newest tag on this copy's channel, and its installer files by their fixed names."""
+    tags = re.findall(r"/releases/tag/([^\"'<>/?#\s]+)", _get_text(RELEASES_FEED))
+    tags = [urllib.request.unquote(t) for t in dict.fromkeys(tags) if release_version(urllib.request.unquote(t)) > (0, 0, 0)]
+    if not tags:
+        return []                                  # nothing published on this channel yet
+    tag = max(tags, key=release_version)
+    base = "https://github.com/%s/releases/download/%s/" % (UPDATE_REPO, urllib.request.quote(tag))
+    sums = _checksums(base + "SHA256SUMS.txt")       # without them the updater refuses the download
+    return [{"tag_name": tag, "name": "kosaksi.co " + tag, "body": "", "draft": False, "prerelease": True,
+             "published_at": "", "html_url": "https://github.com/%s/releases/tag/%s" % (UPDATE_REPO, urllib.request.quote(tag)),
+             "assets": [{"name": n, "browser_download_url": base + n, "size": 0,
+                         "digest": ("sha256:" + sums[n]) if n in sums else ""} for n in ASSET_NAMES]}]
+
+
 def _checksums(url):
     """{file name: sha256} from a release's SHA256SUMS.txt ("<hash>  <name>" lines); {} if it can't be read."""
     try:
@@ -222,28 +296,37 @@ def releases():
     try:
         data = _get_json(RELEASES_API)
     except urllib.error.HTTPError as e:
-        if e.code not in (403, 429):
+        if e.code not in (403, 429) or TOKEN:          # with a key there's no public page to fall back on
             raise
-        data = _latest_without_api()
+        data = _channel_without_api() if CHANNEL else _latest_without_api()
     if isinstance(data, dict):
         data = [data]
-    out = [r for r in data if isinstance(r, dict) and not r.get("draft") and not r.get("prerelease")
-           and parse_version(r.get("tag_name")) > (0, 0, 0)]
-    out.sort(key=lambda r: parse_version(r.get("tag_name")), reverse=True)
+    # an edition's releases are pre-releases, so the ordinary app's "latest" never points at one
+    out = [r for r in data if isinstance(r, dict) and not r.get("draft") and (CHANNEL or not r.get("prerelease"))
+           and release_version(r.get("tag_name")) > (0, 0, 0)]
+    out.sort(key=lambda r: release_version(r.get("tag_name")), reverse=True)
     return out
+
+
+def _asset_url(asset):
+    """A private repository's files are fetched through GitHub's API (with the key); public ones directly."""
+    api = str(asset.get("url") or "")
+    if TOKEN and api.startswith("https://api.github.com/repos/%s/releases/assets/" % UPDATE_REPO):
+        return api
+    return asset.get("browser_download_url")
 
 
 def summary(release, current, plat=None):
     asset = pick_asset(release, plat)
     return {
-        "version": str(release.get("tag_name") or "").lstrip("vV"),
+        "version": "%d.%d.%d" % release_version(release.get("tag_name")),
         "name": release.get("name") or release.get("tag_name") or "",
         "notes": (release.get("body") or "").strip()[:20000],
         "date": (release.get("published_at") or "")[:10],
         "url": release.get("html_url") or RELEASES_PAGE,
-        "newer": parse_version(release.get("tag_name")) > parse_version(current),
+        "newer": release_version(release.get("tag_name")) > parse_version(current),
         "asset": {"name": asset.get("name"), "size": asset.get("size") or 0,
-                  "url": asset.get("browser_download_url"), "digest": asset.get("digest") or ""} if asset else None,
+                  "url": _asset_url(asset), "digest": asset.get("digest") or ""} if asset else None,
     }
 
 
@@ -254,7 +337,7 @@ def can_self_install(frozen, plat=None):
 
 # ---------------------------------------------------------------- download
 # updates come only from GitHub (the release page link redirects to its download servers)
-UPDATE_HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
+UPDATE_HOSTS = {"github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
 def download(asset, folder, progress=None):
     """Download a release file and check it. Returns its path."""
@@ -274,8 +357,10 @@ def download(asset, folder, progress=None):
     path = os.path.join(folder, name)
     digest = hashlib.sha256()
     got = 0
-    req = urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"], "Accept": "application/octet-stream"})
-    with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f:
+    req = urllib.request.Request(url, headers=_headers(url, {"Accept": "application/octet-stream"}))
+    # with a key: our own redirect rules, so the key never reaches the download server
+    get = urllib.request.build_opener(_SafeRedirect).open if TOKEN else urllib.request.urlopen
+    with get(req, timeout=60) as r, open(path, "wb") as f:
         total = size or int(r.headers.get("Content-Length") or 0)
         while True:
             chunk = r.read(256 * 1024)

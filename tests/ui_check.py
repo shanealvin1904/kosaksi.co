@@ -1,5 +1,6 @@
 """Clicks through the real control panel in a browser (needs: pip install playwright; playwright install chromium).
 Run:  python tests/ui_check.py [screenshot-folder]"""
+import json
 import os
 import re
 import sys
@@ -24,6 +25,10 @@ open(GTA_EXE, "wb").write(b"MZ")
 opened = []                                   # pages kosaksi.co asked the system browser to open
 shots = sys.argv[1] if len(sys.argv) > 1 else None
 T.wipe_config()
+# this check is about the main app: the welcome message and the 5 favourites are done already (sg_check covers them)
+os.makedirs(os.path.dirname(app.CONFIG_PATH), exist_ok=True)
+json.dump({"edition_welcome_seen": True, "edition_favs": [
+    {"name": n, "poster": "https://x/%d.png" % i} for i, n in enumerate(app.edition.POPULAR)]}, open(app.CONFIG_PATH, "w"))
 discord = T.FakeDiscord(T.TMP)
 procs = set()
 patches = [mock.patch.object(games_db, "_get_json", T.fake_get_json),
@@ -109,6 +114,15 @@ def wait(cond, t=4):
     return False
 
 
+def reopen(url=None):
+    """Start the app again: the intro plays, then Welcome back (skipped here), then the app."""
+    pg.goto(url) if url else pg.reload()
+    pg.wait_for_selector("#sgBack.on", timeout=12000)
+    pg.click("#sgBackSkip")
+    pg.wait_for_selector("#sgBack", state="hidden", timeout=4000)
+    pg.wait_for_timeout(300)
+
+
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     pg = b.new_page(viewport={"width": 1440, "height": 900})
@@ -121,11 +135,13 @@ with sync_playwright() as pw:
     pg.route(re.compile(r"^https?://(?!127\.0\.0\.1|localhost|fonts\.g)"),
              lambda route: route.fulfill(status=200, content_type="image/png", body=PNG_BYTES))
     pg.goto(URL)
-    check("opening animation: the logo shows when the app opens", pg.locator("#intro svg").count() == 1)
-    check("opening animation never blocks clicks", pg.evaluate("getComputedStyle(document.getElementById('intro')).pointerEvents") == "none")
+    check("opening animation: the Player One intro plays when the app opens", pg.is_visible("#sgIntro") or
+          pg.wait_for_selector("#sgIntro.on", timeout=6000) is not None)
     check("the logo's own typeface is loaded", pg.evaluate("document.fonts.check('700 40px \"Space Grotesk\"')"))
-    pg.wait_for_timeout(3900)
-    check("opening animation is gone after ~3.5 s", pg.locator("#intro").count() == 0)
+    pg.wait_for_selector("#sgBack.on", timeout=12000)
+    pg.click("#sgBackSkip")
+    pg.wait_for_selector("#sgBack", state="hidden", timeout=4000)
+    check("the intro and welcome back are gone, nothing blocks clicks", pg.locator(".sgo.on").count() == 0)
 
     # 1. first open -> welcome + Discord login
     check("first open shows the welcome screen", pg.is_visible("#welcome"))
@@ -159,8 +175,7 @@ with sync_playwright() as pw:
     check("account is saved", T.read_json(app.CONFIG_PATH)["account"]["username"] == "shane")
 
     # 2. reload: no welcome again
-    pg.reload()
-    pg.wait_for_timeout(1200)
+    reopen()
     check("welcome does not show again after login", not pg.is_visible("#welcome"))
 
     # 3. add a game: the Add game window lists installed games, running programs and folders
@@ -537,7 +552,7 @@ with sync_playwright() as pw:
         check("the teaser opens the Coming soon list", pg.is_visible("#p-updates") and pg.is_visible("#soonBox"))
         pg.click("[data-page=library]")
         pg.click("#soonStripX")
-        pg.reload(); pg.wait_for_timeout(1500)
+        reopen()
         check("hiding the teaser keeps it hidden", not pg.is_visible("#soonStrip"))
         pg.click("[data-page=updates]")
         pg.click("[data-page=library]")
@@ -708,7 +723,7 @@ with sync_playwright() as pw:
     m.journal.data = saved
 
     # 11y. Customize opened straight from the side menu: choose a game right there
-    pg.goto(URL); pg.wait_for_timeout(3900)
+    reopen(URL)
     pg.evaluate("sel=null; S.current=null; go('customize')"); pg.wait_for_timeout(300)
     n = pg.evaluate("(S.library||[]).length")
     check("Customize lists your games to choose from", pg.is_visible("#custPick") and pg.locator("#custPick .cpcard").count() == n and n > 0)

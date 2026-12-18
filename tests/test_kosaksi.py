@@ -1876,6 +1876,118 @@ class TestInstallerRelease(unittest.TestCase):
         self.assertIn("AppId={{", iss)
 
 
+class TestEdition(unittest.TestCase):
+    """Special editions (Shiva's SG-001): the ordinary app has none; an edition brings its own first run and channel."""
+    ED = os.path.join(TMP, "edition-test.json")
+
+    @classmethod
+    def setUpClass(cls):
+        with open(cls.ED, "w") as f:
+            json.dump({"id": "SG-001", "name": "Shiva", "full_name": "Shivaguru", "from": "Shane", "channel": "sg",
+                       "repo": "kosaksi-co/kosaksi-sg"}, f)
+
+    def test_the_ordinary_app_has_the_first_run_steps_but_no_edition(self):
+        self.assertIsNone(app.edition.EDITION)
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "_edition.json")))
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "editions")))          # nobody's edition is public
+        st = app.edition.state({})
+        self.assertEqual((st["standard"], st["id"], st["name"], st["welcome_seen"], st["favs"], st["fav_count"]),
+                         (True, "", "", False, [], 5))
+        st = app.edition.state({"account": {"username": "player1", "global_name": "Player One"},
+                                "edition_welcome_seen": True})
+        self.assertEqual((st["name"], st["welcome_seen"]), ("Player One", True))      # their Discord name once logged in
+
+    def test_shivas_edition_file(self):
+        ed = app.edition.load(self.ED)
+        self.assertEqual((ed["id"], ed["name"], ed["full_name"], ed["from"], ed["channel"], ed["repo"]),
+                         ("SG-001", "Shiva", "Shivaguru", "Shane", "sg", "kosaksi-co/kosaksi-sg"))
+        self.assertIsNone(app.edition._clean({"id": "bad", "name": "x", "channel": "sg"}))
+        st = app.edition.state.__wrapped__ if hasattr(app.edition.state, "__wrapped__") else None
+        with mock.patch.object(app.edition, "EDITION", ed):
+            s = app.edition.state({"edition_welcome_seen": True, "edition_favs": [{"name": "A", "poster": ""}]})
+        self.assertEqual((s["welcome_seen"], len(s["favs"]), s["fav_count"]), (True, 1, 5))
+
+    def test_the_picker_starts_with_5_popular_games_then_follows_the_picks(self):
+        first = app.edition.picks([])
+        self.assertEqual([g["name"] for g in first], app.edition.POPULAR)
+        self.assertTrue(all(g["poster"].startswith("https://") for g in first))
+        after = [g["name"] for g in app.edition.picks(["Grand Theft Auto V"])]
+        self.assertNotIn("Grand Theft Auto V", after)
+        self.assertIn("Red Dead Redemption 2", after)
+        self.assertIn("Grand Theft Auto V", [g["name"] for g in app.edition.picks(["Grand Theft Auto VI"])])
+        self.assertIn("Counter-Strike 2", [g["name"] for g in app.edition.picks(["Valorant"])])
+        self.assertTrue(app.edition.picks(["Some Indie Game Nobody Knows"]))      # never an empty list
+
+    def test_favourites_are_exactly_5_different_games(self):
+        five = [{"name": "Game %d" % i, "poster": "https://x/%d.jpg" % i} for i in range(5)]
+        self.assertEqual(len(app.edition.clean_favs(five)), 5)
+        for bad in (five[:4], five + five[:1], [dict(g, name="Same") for g in five], "nope"):
+            with self.assertRaises(ValueError):
+                app.edition.clean_favs(bad)
+        self.assertEqual(app.edition.clean_favs([dict(g, poster="javascript:alert(1)") for g in five])[0]["poster"], "")
+
+    def test_its_own_update_channel(self):
+        rels = [{"tag_name": "v1.6.0", "prerelease": False}, {"tag_name": "sg-v1.5.2", "prerelease": True},
+                {"tag_name": "sg-v1.5.1", "prerelease": True}, {"tag_name": "v1.5.0", "prerelease": False}]
+        with mock.patch.object(updater, "_get_json", return_value=rels):
+            self.assertEqual([r["tag_name"] for r in updater.releases()], ["v1.6.0", "v1.5.0"])   # ordinary app: never sg
+            with mock.patch.object(updater, "CHANNEL", "sg"):
+                got = updater.releases()
+                self.assertEqual([r["tag_name"] for r in got], ["sg-v1.5.2", "sg-v1.5.1"])        # edition: only its own
+                s = updater.summary(dict(got[0], assets=[]), "1.5.0")
+                self.assertEqual((s["version"], s["newer"]), ("1.5.2", True))
+
+    def test_its_channel_works_when_githubs_api_is_rate_limited(self):
+        feed = ('<feed><entry><link href="https://github.com/shanealvin1904/kosaksi.co/releases/tag/v1.6.0"/></entry>'
+                '<entry><link href="https://github.com/shanealvin1904/kosaksi.co/releases/tag/sg-v1.5.3"/></entry>'
+                '<entry><link href="https://github.com/shanealvin1904/kosaksi.co/releases/tag/sg-v1.5.10"/></entry></feed>')
+        limited = urllib.error.HTTPError("https://api.github.com", 403, "rate limit exceeded", {}, None)
+        sums = {"kosaksi.co.exe": "a" * 64}
+        with mock.patch.object(updater, "CHANNEL", "sg"), mock.patch.object(updater, "_get_json", side_effect=limited), \
+                mock.patch.object(updater, "_get_text", return_value=feed), mock.patch.object(updater, "_checksums", return_value=sums):
+            got = updater.releases()
+            self.assertEqual([r["tag_name"] for r in got], ["sg-v1.5.10"])                    # newest on its channel only
+            exe = updater.pick_asset(got[0], "windows")
+            self.assertEqual(exe["browser_download_url"], "https://github.com/shanealvin1904/kosaksi.co/releases/download/sg-v1.5.10/kosaksi.co.exe")
+            self.assertEqual(exe["digest"], "sha256:" + "a" * 64)
+        with mock.patch.object(updater, "CHANNEL", "sg"), mock.patch.object(updater, "_get_json", side_effect=limited), \
+                mock.patch.object(updater, "_get_text", return_value="<feed></feed>"):
+            self.assertEqual(updater.releases(), [])                                             # nothing yet: fine
+
+    def test_updates_come_from_its_private_repository_with_a_read_only_key(self):
+        saved = (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN)
+        try:
+            updater.use_repo("kosaksi-co/kosaksi-sg", "ghp_testkey")
+            self.assertEqual(updater.RELEASES_API, "https://api.github.com/repos/kosaksi-co/kosaksi-sg/releases?per_page=15")
+            self.assertEqual(updater._headers(updater.RELEASES_API)["Authorization"], "Bearer ghp_testkey")
+            for other in ("https://github.com/x", "https://objects.githubusercontent.com/y", "https://evil.example/z"):
+                self.assertNotIn("Authorization", updater._headers(other))         # the key only goes to GitHub's API
+            api = "https://api.github.com/repos/kosaksi-co/kosaksi-sg/releases/assets/123"
+            rel = {"tag_name": "sg-v1.5.1", "assets": [{"name": "kosaksi.co.exe", "url": api, "digest": "sha256:" + "b" * 64,
+                    "browser_download_url": "https://github.com/kosaksi-co/kosaksi-sg/releases/download/sg-v1.5.1/kosaksi.co.exe"}]}
+            with mock.patch.object(updater, "CHANNEL", "sg"):
+                self.assertEqual(updater.summary(rel, "1.5.0", "windows")["asset"]["url"], api)
+            # a redirect: only to GitHub's download servers, and without the key
+            h = updater._SafeRedirect()
+            req = urllib.request.Request(api, headers=updater._headers(api, {"Accept": "application/octet-stream"}))
+            new = h.redirect_request(req, None, 302, "Found", {}, "https://objects.githubusercontent.com/file?sig=1")
+            self.assertNotIn("Authorization", dict(new.header_items()))
+            with self.assertRaises(updater.UpdateError):
+                h.redirect_request(req, None, 302, "Found", {}, "https://evil.example/file")
+            ed = app.edition.load(self.ED)
+            self.assertEqual(ed["repo"], "kosaksi-co/kosaksi-sg")
+        finally:
+            updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN = saved
+
+    def test_the_page_is_the_new_experience_for_everyone_and_marks_editions(self):
+        html = open(os.path.join(ROOT, "web", "index.html")).read()
+        self.assertIn('<html lang="en" class="sg">', html)
+        self.assertIn('class="sgo" id="sgIntro"', html)
+        self.assertIn("SG_STD_WELCOME", html)
+        self.assertNotIn("Shiva", html)                                             # no one's personal text
+        self.assertFalse(os.path.exists(os.path.join(ROOT, ".github", "workflows", "sg-edition.yml")))
+
+
 class TestMovingPosters(unittest.TestCase):
     """Item 4: GIF posters from free sources (SteamGridDB's moving posters, KLIPY's GIF library)."""
 
