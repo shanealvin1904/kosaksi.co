@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  # pull requests into main run the same builds, so main's protection can require them to pass before merging.
+  # Plain pull_request (never pull_request_target): a pull request from someone else's fork gets no secrets and
+  # only read access, so its build has no keys and can't publish anything.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # least privilege: read-only by default; only the release job may write (to publish the release)
