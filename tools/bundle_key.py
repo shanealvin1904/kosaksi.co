@@ -7,8 +7,8 @@ import os
 import sys
 
 keys = {"SGDB_KEY": ("SGDB_API_KEY", "SteamGridDB"), "IMGBB_KEY": ("IMGBB_API_KEY", "ImgBB"),
-        "KLIPY_KEY": ("KLIPY_API_KEY", "KLIPY")}
-OPTIONAL = {"KLIPY_API_KEY"}          # GIF search is a bonus: a release can go out without it
+        "KLIPY_KEY": ("KLIPY_API_KEY", "KLIPY"), "UPDATE_TOKEN": ("SG_UPDATE_TOKEN", "special edition updates")}
+OPTIONAL = {"KLIPY_API_KEY", "SG_UPDATE_TOKEN"}       # only a special edition's build has an update key          # GIF search is a bonus: a release can go out without it
 tag = os.environ.get("GITHUB_REF", "").startswith("refs/tags/")
 lines = []
 for name, (env, what) in keys.items():

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="sg">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -631,9 +631,249 @@ html.native ::selection{ background:rgba(255,255,255,.28); }
 .gs-card b{font-size:13px;line-height:1.25}.gs-card p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.4;flex:1}
 .gs-card .ks{display:flex;flex-wrap:wrap;gap:4px}.gs-card .ks span{font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .gs-card .acts{display:flex;flex-direction:column;gap:5px;margin-top:4px}.gs-card .acts .btn{flex:1;padding:7px 8px;font-size:11.5px;text-align:center;text-decoration:none}
+/* ================= SPECIAL EDITION (html.sg): intro, welcome, first run, and a minimal look ================= */
+html.sg #intro{display:none}
+.sgo{display:none}
+html.sg .sgo{position:fixed;inset:0;z-index:300;background:#000;color:#fff;font-family:'Space Grotesk',Inter,sans-serif;overflow:hidden}
+html.sg .sgo.on{display:block}
+.sgo .abs{position:absolute}
+.sgfit{position:absolute;left:50%;top:50%;width:1440px;height:900px;margin:-450px 0 0 -720px;transform-origin:50% 50%}
+.sgo.out{animation:sgOut .6s ease forwards}
+@keyframes sgOut{to{opacity:0;visibility:hidden}}
+/* film finish: grain, vignette */
+.sggrain{position:absolute;inset:-50%;opacity:.07;pointer-events:none;z-index:6;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:sgGrain .5s steps(5) infinite}
+@keyframes sgGrain{0%{transform:translate(0,0)}20%{transform:translate(-7%,4%)}40%{transform:translate(5%,-6%)}60%{transform:translate(-3%,7%)}80%{transform:translate(6%,2%)}100%{transform:translate(0,0)}}
+.sgvig{position:absolute;inset:0;pointer-events:none;z-index:7;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7))}
+
+/* ---- the cinematic "Player One" intro ---- */
+#sgIntro .cam{position:absolute;inset:0;transform-origin:720px 420px;animation:sgCam 7.6s cubic-bezier(.3,.1,.3,1) both}
+@keyframes sgCam{from{transform:scale(1.08)}to{transform:scale(1)}}
+#sgIntro .line{left:0;top:449px;width:1440px;height:1px;background:#fff;animation:sgLine 1s .1s cubic-bezier(.7,0,.2,1) both}
+@keyframes sgLine{0%{transform:scaleX(0);opacity:1}55%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:0}}
+#sgIntro .row{left:289px;top:240px;width:862px;height:220px;display:flex;align-items:center;gap:48px}
+#sgIntro .mw{position:relative;flex:none;width:220px;height:220px;animation:sgSlide 1s 2.45s cubic-bezier(.65,0,.2,1) both,sgMb 1s 2.45s linear both}
+@keyframes sgSlide{from{transform:translateX(321px)}to{transform:none}}
+/* motion blur while it moves: a horizontal blur that rises and falls with the speed */
+@keyframes sgMb{0%{filter:none}18%{filter:url(#sgMb1)}32%{filter:url(#sgMb2)}45%{filter:url(#sgMb3)}62%{filter:url(#sgMb2)}78%{filter:url(#sgMb1)}92%,100%{filter:none}}
+#sgIntro .mark{animation:sgMark 1.1s .95s cubic-bezier(.2,.7,.2,1) both}
+@keyframes sgMark{from{opacity:0;filter:blur(18px);transform:scale(1.12)}to{opacity:1;filter:blur(0);transform:none}}
+#sgIntro .bloom{filter:drop-shadow(0 0 10px rgba(255,255,255,.28));animation:sgLock .55s 1.85s ease-out both}
+@keyframes sgLock{0%{filter:drop-shadow(0 0 10px rgba(255,255,255,.28))}25%{filter:drop-shadow(0 0 26px rgba(255,255,255,.9))}100%{filter:drop-shadow(0 0 10px rgba(255,255,255,.28))}}
+#sgIntro .brs{position:absolute;inset:0;animation:sgBrs 2.1s .7s linear both}
+@keyframes sgBrs{0%{opacity:0;transform:scale(1.6)}40%{opacity:1;transform:scale(1)}55%{transform:scale(.93)}62%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+#sgIntro .br{width:34px;height:34px;border:2px solid #fff}
+#sgIntro .tl{left:-26px;top:-26px;border-right:0;border-bottom:0}#sgIntro .tr{right:-26px;top:-26px;border-left:0;border-bottom:0}
+#sgIntro .bl{left:-26px;bottom:-26px;border-right:0;border-top:0}#sgIntro .bR{right:-26px;bottom:-26px;border-left:0;border-top:0}
+#sgIntro .word{font-weight:700;font-size:110px;letter-spacing:-4px;line-height:1;white-space:nowrap;filter:drop-shadow(0 0 10px rgba(255,255,255,.22));animation:sgWord 1s 2.75s cubic-bezier(.4,0,.2,1) both}
+#sgIntro .word .co{font-weight:500;letter-spacing:-3px}
+@keyframes sgWord{from{clip-path:inset(-20px 100% -20px 0);opacity:.2;filter:blur(8px)}to{clip-path:inset(-20px -10px -20px 0);opacity:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.22))}}
+#sgIntro .pl{left:0;top:540px;width:1440px;display:flex;justify-content:center;align-items:center;gap:18px}
+#sgIntro .txt{font-size:24px;font-weight:500;letter-spacing:7px;white-space:nowrap}
+#sgIntro .ch{animation:sgCh .06s linear both}@keyframes sgCh{from{opacity:0}to{opacity:1}}
+#sgIntro .dim{color:rgba(255,255,255,.45)}#sgIntro .sep{color:rgba(255,255,255,.3)}#sgIntro .you{color:#fff;font-weight:700}
+#sgIntro .ok{color:rgba(255,255,255,.45)}#sgIntro .ok.lit{animation:sgCh .06s linear both,sgOk .6s ease-out both}
+@keyframes sgOk{from{color:rgba(255,255,255,.45)}to{color:#fff}}
+#sgIntro .pdot{position:relative;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.8);animation:sgDot .4s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes sgDot{from{transform:scale(0)}to{transform:scale(1)}}
+#sgIntro .ring{left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:1px solid #fff;animation:sgRing 1.3s cubic-bezier(.2,.6,.3,1) both}
+@keyframes sgRing{from{transform:scale(1);opacity:.9}to{transform:scale(8);opacity:0}}
+#sgIntro .streak{left:0;width:1440px;height:2px;z-index:4;background:linear-gradient(90deg,transparent,rgba(255,255,255,0) 10%,#fff 50%,rgba(255,255,255,0) 90%,transparent);filter:blur(1px);animation:sgStreak .7s cubic-bezier(.2,.7,.2,1) both}
+#sgIntro .s1{top:349px;animation-delay:1.82s}#sgIntro .s2{top:554px;height:1px}
+@keyframes sgStreak{0%{opacity:0;transform:scaleX(.1)}25%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.3)}}
+#sgIntro .skip,.sgback .skip{position:absolute;right:28px;bottom:24px;z-index:9;font:500 11px 'Space Grotesk';letter-spacing:4px;color:rgba(255,255,255,.35);background:none;border:0;cursor:pointer}
+#sgIntro .skip:hover{color:#fff}
+
+/* ---- welcome / welcome back: text that decodes like a terminal ---- */
+.dc{position:relative}
+.dc.h{color:transparent!important}
+.dc.h::after{content:attr(data-g);position:absolute;left:0;top:0;font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;font-weight:500;color:rgba(255,255,255,.72);text-shadow:0 0 8px rgba(255,255,255,.35)}
+.sgw{width:1440px;height:900px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#0c0c0c 0%,#000 65%)}
+.sgw .box2{width:660px;display:flex;flex-direction:column;align-items:flex-start}
+.sgw .mk{display:flex;align-items:center;gap:22px;padding-left:14px;margin-bottom:44px}
+.sgw .mk span{font-size:13px;letter-spacing:6px;color:rgba(255,255,255,.55);font-weight:500}
+.sgdot{width:8px;height:8px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 0 14px rgba(255,255,255,.04)}
+.sgw h2{margin:0 0 26px;font-size:64px;font-weight:700;letter-spacing:-2px;line-height:1}
+.sgw .rule{width:56px;height:1px;background:rgba(255,255,255,.5);margin-bottom:30px;transform-origin:left}
+.sgw p{margin:0 0 18px;font-size:20px;line-height:1.6;color:rgba(255,255,255,.72);font-weight:500}
+.sgw p.sglead{color:#fff}
+.sgw .note{font-size:15px;line-height:1.6;color:rgba(255,255,255,.45);margin-top:8px;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
+.sgw .sig{margin:22px 0 48px;font-size:16px;letter-spacing:2px;color:rgba(255,255,255,.55)}
+.sgw .sig span{color:rgba(255,255,255,.3)}
+.sgbtn{font-family:'Space Grotesk';font-size:15px;font-weight:700;letter-spacing:1.5px;background:#fff;color:#000;border:0;border-radius:999px;padding:17px 40px;display:inline-flex;align-items:center;gap:14px;cursor:pointer;transition:transform .2s,opacity .3s}
+.sgbtn:hover{transform:translateY(-1px)}.sgbtn:disabled{opacity:.25;cursor:default;transform:none}
+.sgbtn svg{width:16px;height:16px}
+.sgbtn.ghost{background:none;color:#fff;border:1px solid rgba(255,255,255,.25)}
+.sgw .small{position:absolute;bottom:42px;left:0;width:1440px;text-align:center;font-size:12px;letter-spacing:5px;color:rgba(255,255,255,.3)}
+.sgback .sgw h2{font-size:72px;margin:0}
+.sgback .sgw .box2{align-items:center}
+.sgback .sgw .mk{margin-bottom:34px;padding-left:0}
+
+/* ---- favourites picker and the DNA lock (fluid: they fill the window) ---- */
+.sgpage{position:absolute;inset:0;overflow:auto;padding:56px max(40px,calc((100vw - 1100px)/2)) 120px;background:radial-gradient(ellipse at 50% 0%,#0d0d0d,#000 60%)}
+.sglabel{display:flex;align-items:center;gap:18px;padding-left:10px;font-size:12px;letter-spacing:5px;color:rgba(255,255,255,.5);margin-bottom:26px}
+.sgpage h2{font-size:44px;font-weight:700;letter-spacing:-1.4px;line-height:1.05;margin:0 0 12px}
+.sgpage .lead{font-size:17px;color:rgba(255,255,255,.6);margin:0 0 30px;max-width:620px;line-height:1.55}
+.sgslots{display:grid;grid-template-columns:repeat(5,minmax(0,118px));gap:12px;margin-bottom:30px}
+.sgslot{position:relative;aspect-ratio:2/3;border-radius:12px;border:1px dashed rgba(255,255,255,.18);display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:22px;font-weight:700;overflow:hidden;background:#050505;transition:border-color .3s}
+.sgslot.full{border:1px solid rgba(255,255,255,.35);cursor:pointer;animation:sgPop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes sgPop{from{transform:scale(.9);opacity:0}}
+.sgslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sgslot b{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 9px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.9));text-align:left;letter-spacing:0}
+.sgslot .x{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:12px;opacity:0;transition:.2s}
+.sgslot.full:hover .x{opacity:1}
+.sgsearch{display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.2);padding:12px 2px;margin-bottom:26px;transition:border-color .3s}
+.sgsearch:focus-within{border-color:#fff}
+.sgsearch input{flex:1;background:none;border:0;outline:0;color:#fff;font:500 18px 'Space Grotesk'}
+.sgsearch input::placeholder{color:rgba(255,255,255,.35)}
+.sgsub{font-size:11px;letter-spacing:4px;color:rgba(255,255,255,.4);margin:0 0 16px;min-height:14px}
+.sggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.sgcard{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;cursor:pointer;background:#0b0b0b;border:1px solid rgba(255,255,255,.08);transition:transform .25s,border-color .25s;animation:sgRise .5s cubic-bezier(.2,.7,.2,1) both;padding:0;color:#fff;text-align:left;font:inherit}
+.sgcard:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.4)}
+.sgcard img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
+.sgcard .nm{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30px 12px 11px;background:linear-gradient(transparent,rgba(0,0,0,.92))}
+.sgcard .nm b{display:block;font-size:13px;font-weight:600;line-height:1.25}
+.sgcard .nm small{display:block;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.5);margin-top:4px;text-transform:uppercase}
+.sgcard .noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:700;color:#333}
+.sgcard.picked{border-color:#fff;opacity:.45}
+.sgcard.picked::after{content:"";position:absolute;z-index:3;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+@keyframes sgRise{from{opacity:0;transform:translateY(12px)}}
+.sgfoot{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:20px max(40px,calc((100vw - 1100px)/2));background:linear-gradient(transparent,#000 40%)}
+.sgfoot .cnt{font-size:13px;letter-spacing:4px;color:rgba(255,255,255,.5)}
+.sgfoot .cnt b{color:#fff}
+.sgerr{color:#ff8a8a;font-size:13px;margin-right:16px}
+.sglock{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:6vh}
+.sglock .lk{width:110px;height:110px;margin-bottom:34px;animation:sgRise .8s .1s both}
+.sglock .lk .shackle{transform-origin:70% 100%;animation:sgShackle 1.2s 1.1s cubic-bezier(.6,0,.2,1) both}
+@keyframes sgShackle{0%{transform:translateY(-10px)}60%{transform:translateY(2px)}100%{transform:none}}
+.sglock h2{animation:sgRise .7s .3s both}.sglock .lead{margin-left:auto;margin-right:auto;animation:sgRise .7s .45s both}
+.sgprog{width:min(460px,80vw);margin:6px 0 34px;animation:sgRise .7s .6s both}
+.sgprog .tr{height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.sgprog .tr i{display:block;height:100%;width:0;background:#fff;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.sgprog .t{display:flex;justify-content:space-between;font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.45);margin-top:10px}
+.sgfavs{display:flex;gap:10px;justify-content:center;margin-bottom:40px;animation:sgRise .7s .75s both}
+.sgfavs div{width:64px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:#111 center/cover;border:1px solid rgba(255,255,255,.15)}
+.sglock .sgbtn{animation:sgRise .7s .9s both}
+#aboutEd{display:none}
+html.ed #aboutEd{display:block}
+
+/* ---- the main app, minimal: black, white, hairlines, quiet motion ---- */
+html.sg{--panel:transparent;--panel2:rgba(255,255,255,.02);--line:rgba(255,255,255,.08);--radius:14px;--glow:none;--muted:#8a8a8a}
+html.sg .noise,html.sg #backdrop,html.ed #soonStrip{display:none!important}
+html.sg body{background:#000}
+html.sg aside{background:#000;backdrop-filter:none;padding:30px 20px}
+html.sg .brand{font-size:19px}
+html.ed .brand small::after{content:" · " attr(data-ed)}
+html.sg .nav{border-radius:0;padding:10px 12px 10px 22px;font-weight:500;position:relative}
+html.sg .nav:hover{background:none;color:#fff}
+html.sg .nav.on{background:none;color:#fff}
+html.sg .nav::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 10px rgba(255,255,255,.8)}
+html.sg .nav.on::before{transform:scale(1)}
+html.sg .nav svg{opacity:.65;transition:opacity .2s}html.sg .nav.on svg,html.sg .nav:hover svg{opacity:1}
+html.sg .status{background:none;border-radius:12px}
+html.sg main{padding:40px 46px 70px}
+html.sg h1{font-weight:700;letter-spacing:-.04em;font-size:38px}
+html.sg h1 span{background:none;color:#fff;-webkit-background-clip:initial;background-clip:initial}
+html.sg .page.on{animation:sgPage .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes sgPage{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+html.sg .box{background:none;backdrop-filter:none;box-shadow:none;border-radius:14px;transition:border-color .3s}
+html.sg .box:hover{border-color:rgba(255,255,255,.14)}
+html.sg .btn{border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.16);font-weight:500;box-shadow:none}
+html.sg .btn:hover{background:transparent;border-color:rgba(255,255,255,.55)}
+html.sg .btn.primary{background:#fff;color:#000;border-color:#fff;font-weight:700;box-shadow:none}
+html.sg .btn.primary:hover{background:#fff;transform:translateY(-1px)}
+html.sg .btn.danger{color:#ff8a8a;border-color:rgba(255,138,138,.3);background:none}
+html.sg .chip{background:none}
+html.sg .card{border-radius:12px;background:#080808;transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .3s,box-shadow .35s}
+html.sg .card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.35);box-shadow:0 24px 50px -24px rgba(0,0,0,.9)}
+html.sg .grid>.card,html.sg #libGrid>*{animation:sgRise .5s cubic-bezier(.2,.7,.2,1) both}
+html.sg #libGrid>*:nth-child(2){animation-delay:.05s}html.sg #libGrid>*:nth-child(3){animation-delay:.1s}
+html.sg #libGrid>*:nth-child(4){animation-delay:.15s}html.sg #libGrid>*:nth-child(5){animation-delay:.2s}
+html.sg #libGrid>*:nth-child(n+6){animation-delay:.25s}
+html.sg .search{background:none;box-shadow:none;backdrop-filter:none;border-radius:0;border:0;border-bottom:1px solid rgba(255,255,255,.2);padding:6px 0}
+html.sg .search:focus-within{border-bottom-color:#fff}
+html.sg .right{background:#000;backdrop-filter:none}
+html.sg .sheet{background:#050505;border-radius:18px}
+html.sg .modal{background:rgba(0,0,0,.75)}
+html.sg .welcome{background:#000!important}
+#sgCover{display:none}
+html.sg #sgCover{display:block;position:fixed;inset:0;z-index:250;background:#000;transition:opacity .7s ease,visibility 0s linear .7s}
+html.sg #sgCover.gone{opacity:0;visibility:hidden}
+html.sg .welcome{z-index:260}
+html.sg .welcome .lside .demo,html.sg .welcome .perks{display:none}
+html.sg .welcome .lcard{background:none;box-shadow:none;backdrop-filter:none}
+html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:initial;background-clip:initial}
+@media (prefers-reduced-motion: reduce){
+  html.sg .sgo *,html.sg .page.on,html.sg .card,html.sg #libGrid>*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}
+  .sggrain{display:none}
+}
 </style>
 </head>
 <body>
+<div id="sgCover" aria-hidden="true"></div>
+<!-- ================= SPECIAL EDITION screens (shown only in an edition: html.sg) ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="sgMb1" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="5 0"/></filter>
+  <filter id="sgMb2" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="12 0"/></filter>
+  <filter id="sgMb3" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="20 0"/></filter>
+</defs></svg>
+<div class="sgo" id="sgIntro" aria-hidden="true">
+  <div class="sgfit">
+    <div class="cam">
+      <div class="abs line"></div>
+      <div class="abs row">
+        <div class="mw">
+          <div class="brs"><div class="abs br tl"></div><div class="abs br tr"></div><div class="abs br bl"></div><div class="abs br bR"></div></div>
+          <div class="bloom"><svg class="mark" viewBox="262 262 500 500" width="220" height="220"><g fill="none" stroke="#fff" stroke-width="40" stroke-linecap="square" stroke-miterlimit="10"><line x1="318" y1="282" x2="318" y2="742"/><line x1="706" y1="282" x2="706" y2="742"/><polyline points="318,512 512,318 706,512" stroke-linecap="butt"/><polyline points="318,512 512,706 706,512" stroke-linecap="butt"/></g><text x="512" y="512" dy=".35em" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="210" fill="#fff">S</text></svg></div>
+        </div>
+        <div class="word"><span>kosaksi</span><span class="co">.co</span></div>
+      </div>
+      <div class="abs pl"><div class="txt" id="sgTxt"></div><div class="pdot" id="sgDot"><div class="abs ring"></div><div class="abs ring"></div></div></div>
+    </div>
+    <div class="abs streak s1"></div><div class="abs streak s2" id="sgS2"></div>
+  </div>
+  <div class="sggrain"></div><div class="sgvig"></div>
+  <button class="skip" id="sgSkip" type="button">SKIP</button>
+</div>
+<div class="sgo" id="sgWelcome">
+  <div class="sgfit"><div class="sgw" style="position:relative">
+    <div class="box2" id="sgWBox"></div>
+    <div class="small" id="sgWSmall"></div>
+  </div></div>
+  <div class="sggrain"></div>
+</div>
+<div class="sgo sgback" id="sgBack">
+  <div class="sgfit"><div class="sgw" style="position:relative">
+    <div class="box2"><div class="mk"><div class="sgdot"></div><span id="sgBackLbl"></span></div><h2 id="sgBackH"></h2></div>
+  </div></div>
+  <div class="sggrain"></div>
+  <button class="skip" id="sgBackSkip" type="button">SKIP</button>
+</div>
+<div class="sgo" id="sgPick">
+  <div class="sgpage">
+    <div class="sglabel"><div class="sgdot"></div><span id="sgPickLbl">YOUR FAVOURITES</span></div>
+    <h2>Pick your 5 favourite games.</h2>
+    <p class="lead">They start shaping your Character DNA. Choose from the list, or search for any game.</p>
+    <div class="sgslots" id="sgSlots"></div>
+    <label class="sgsearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="sgQ" placeholder="Search any game" autocomplete="off" aria-label="Search any game"></label>
+    <p class="sgsub" id="sgSub"></p>
+    <div class="sggrid" id="sgGrid"></div>
+  </div>
+  <div class="sgfoot"><div class="cnt" id="sgCnt"></div><div><span class="sgerr" id="sgErr"></span><button class="sgbtn" id="sgPickGo" type="button" disabled><span>CONTINUE</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
+</div>
+<div class="sgo" id="sgLock">
+  <div class="sgpage"><div class="sglock">
+    <div class="sglabel" style="padding-left:0"><div class="sgdot"></div><span>CHARACTER DNA</span></div>
+    <svg class="lk" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path class="shackle" d="M32 46V32a18 18 0 0 1 36 0v14"/><rect x="22" y="46" width="56" height="42" rx="6"/><path d="M50 62v10"/><circle cx="50" cy="61" r="3" fill="#fff" stroke="none"/></svg>
+    <h2>Your Character DNA is locked.</h2>
+    <p class="lead">It unlocks as you play. kosaksi.co learns from the games you play and how long you play them, then reveals which video game character you are.</p>
+    <div class="sgprog"><div class="tr"><i id="sgLockBar"></i></div><div class="t"><span>PLAYTIME</span><span id="sgLockNum"></span></div></div>
+    <div class="sgfavs" id="sgLockFavs"></div>
+    <button class="sgbtn" id="sgLockGo" type="button"><span>ENTER KOSAKSI.CO</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div></div>
+</div>
 <div id="intro" aria-hidden="true">
   <div class="flare"><i></i></div>
   <svg viewBox="262 240 1760 544">
@@ -860,6 +1100,9 @@ html.native ::selection{ background:rgba(255,255,255,.28); }
     <section class="page" id="p-settings">
       <h1><span>Settings</span></h1>
       <p class="sub">Your account and preferences.</p>
+      <div class="box" id="aboutEd"><label class="f" style="margin:0 0 12px">About this edition</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Special edition · <span id="aeId"></span></b><div class="hint" id="aeFor"></div><div class="hint">It gets special features first, with frequent updates.</div></div>
+        <button class="btn sm" id="aeWelcome">Read the welcome message</button><button class="btn sm" id="aeIntro">Replay intro</button></div></div>
       <div class="box"><label class="f" style="margin:0 0 12px">Discord account</label>
         <div style="display:flex;align-items:center;gap:14px"><div class="wav" id="sAv" style="width:48px;height:48px;font-size:18px"></div>
         <div style="flex:1"><b id="sName">Not logged in</b><div class="hint" id="sUser"></div></div>
@@ -1581,6 +1824,7 @@ function avatarCSS(u){ return u&&u.avatar ? `url(https://cdn.discordapp.com/avat
 function setAv(el,u){ el.style.backgroundImage=avatarCSS(u); el.textContent = u&&!u.avatar ? (u.global_name||u.username||"?")[0].toUpperCase() : ""; }
 let welcomeShown=false, waitingLogin=false;
 function wShow(step){ for(const id of ["wStep1","wWait","wStep2"]) $("#"+id).style.display = id===step ? "" : "none"; }
+let sgHold=document.documentElement.classList.contains("sg");      // true until the intro and message are done
 function showWelcome(msg){
   welcomeShown=true; waitingLogin=false; $("#welcome").classList.add("on"); wShow("wStep1");
   $("#wErr").textContent = msg || "";
@@ -1616,7 +1860,7 @@ function renderAccount(){
     if(a) loginDone(a);
     else if(S.auth_error){ waitingLogin=false; wShow("wStep1"); $("#wErr").textContent=S.auth_error; }
   }
-  if(!a && !welcomeShown) showWelcome(S.auth_error);
+  if(!a && !welcomeShown && !sgHold) showWelcome(S.auth_error);   // the first-run steps open the login in their turn
 }
 
 /* ---------- link an .exe ---------- */
@@ -2551,6 +2795,220 @@ async function loadRoadmap(){
 loadRoadmap();
 updatesCall("/api/updates");
 setInterval(()=>{ if(!["downloading","installing","ready"].includes(U.state)) updatesCall("/api/updates"); }, 15000);
+/* ================= SPECIAL EDITION: first run and every start ================= */
+const SG = document.documentElement.classList.contains("sg");
+const SGF = {pick:[], searching:"", timer:null};
+const sgArrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const sgCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sgFit(){ const s=Math.min(innerWidth/1440, innerHeight/900); $$(".sgfit").forEach(e=>e.style.transform=`scale(${s})`); }
+function sgClose(id, done){
+  const el=$(id); el.classList.add("out");
+  setTimeout(()=>{ el.classList.remove("on","out"); done&&done(); }, sgCalm()?50:600);
+}
+
+/* text that decodes like a terminal: every letter flickers through code symbols, then locks in */
+const SGGL = "!<>-_\\/[]{}=+*^?#%&$01ABCDEFXZ";
+function sgDecode(units, extra){
+  const U=[];
+  for(const [el,a,b] of units){
+    if(!el) continue;
+    const cs=[], w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), ns=[];
+    while(w.nextNode()) ns.push(w.currentNode);
+    for(const n of ns){
+      const f=document.createDocumentFragment();
+      for(const ch of n.nodeValue){ const sp=document.createElement("span"); sp.className="dc"; sp.textContent=ch; f.appendChild(sp); cs.push([sp,ch]); }
+      n.parentNode.replaceChild(f,n);
+    }
+    U.push({a,b,cs});
+  }
+  const rnd=(i,k)=>{ const x=Math.sin(i*127.1+k*311.7)*43758.5453; return x-Math.floor(x); };
+  const end=Math.max(0,...units.map(u=>u[2]))+.5;
+  const t0=performance.now(); let stop=false;
+  function frame(now){
+    const t=sgCalm()?99:(now-t0)/1000, k=Math.floor(t*30);
+    U.forEach((u,ui)=>{ const L=u.cs.length; u.cs.forEach(([sp,ch],i)=>{
+      const st=u.a+(u.b-u.a)*.55*(i/L), rv=st+.12+(u.b-u.a)*.45*rnd(i,ui)*.6;
+      if(ch.trim()===""){ sp.className="dc"+(t<st?" h":""); sp.dataset.g=""; return; }
+      if(t<st){ sp.className="dc h"; sp.dataset.g=""; }
+      else if(t<rv){ sp.className="dc h"; sp.dataset.g=SGGL[Math.floor(rnd(i+k,ui+1)*SGGL.length)]; }
+      else { sp.className="dc"; sp.dataset.g=""; }
+    }); });
+    extra&&extra(t);
+    if(t<end && !stop) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return ()=>{ stop=true; };
+}
+
+/* 1. the cinematic intro, every time the app opens */
+function sgIntro(ed, done){
+  const who=(ed.name||"").toUpperCase();
+  const el=$("#sgIntro"), words=who ? [["PLAYER ONE","dim"],[" · ","sep"],[who,"you"],[" · ","sep"],["CONNECTED","ok"]]
+                                    : [["PLAYER ONE","dim"],[" · ","sep"],["CONNECTED","ok"]];
+  let i=0; const start=3.7, step=.045;
+  $("#sgTxt").innerHTML = words.map(([t,c])=>[...t].map(ch=>`<span class="ch ${c}" style="animation-delay:${(start+(i++)*step).toFixed(3)}s">${ch===" "?"&nbsp;":esc(ch)}</span>`).join("")).join("");
+  const end=start+i*step;
+  $$("#sgTxt .ok").forEach(s=>{ s.classList.add("lit"); s.style.animationDelay=`${s.style.animationDelay},${(end+.15).toFixed(2)}s`; });
+  $("#sgDot").style.animationDelay=(end+.1).toFixed(2)+"s";
+  $$("#sgDot .ring").forEach((r,j)=>r.style.animationDelay=(end+.15+j*.3).toFixed(2)+"s");
+  $("#sgS2").style.animationDelay=(end+.07).toFixed(2)+"s";
+  el.classList.remove("out"); el.classList.add("on"); sgFit();
+  let over=false; const finish=()=>{ if(over) return; over=true; clearTimeout(tm); sgClose("#sgIntro", done); };
+  const tm=setTimeout(finish, sgCalm()?600:(end+1.9)*1000);
+  $("#sgSkip").onclick=finish;
+}
+
+/* 2a. the first time: the special message */
+/* the standard app's welcome message (a special edition writes its own below) */
+const SG_STD_WELCOME = {
+  label: "WELCOME · KOSAKSI.CO",
+  title: "Welcome to kosaksi.co.",
+  lead: "Your games, on your Discord.",
+  body: ["kosaksi.co shows the game you're playing on your Discord profile, with its poster and a live timer.",
+         "Pick your favourite games next and we'll start building your Character DNA: the video game character you play like."]
+};
+function sgWelcome(ed, again, done){
+  if(ed.standard) return sgWelcomeStd(again, done);
+  const from=ed.from?`<div class="sig">— ${esc(ed.from.toUpperCase())} <span>· MADE THIS FOR YOU</span></div>`:"";
+  $("#sgWBox").innerHTML = `<div class="mk"><div class="sgdot"></div><span>SPECIAL EDITION · ${esc(ed.id)}</span></div>
+    <h2>Welcome, ${esc(ed.name)}.</h2><div class="rule"></div>
+    <p class="sglead">This copy of kosaksi.co was made for you, and only you.</p>
+    <p>It's a special edition of the app with features that no one else has, and it gets updated often. New things will show up here first.</p>
+    <p>Your games, on your profile, your way.</p>
+    <p class="note">${esc(ed.id)} is your edition number: yours alone, the one you saw in the intro. You can read this again any time in Settings → About this edition.</p>
+    ${from}<button class="sgbtn" id="sgWGo" type="button"><span>CONTINUE</span>${sgArrow}</button>`;
+  $("#sgWSmall").textContent = "KOSAKSI.CO · PLAYER ONE";
+  const el=$("#sgWelcome"); el.classList.remove("out"); el.classList.add("on"); sgFit();
+  const box=$("#sgWBox"), q=s=>box.querySelector(s), ps=box.querySelectorAll("p:not(.note)");
+  const rule=q(".rule"), btn=q("#sgWGo"), note=q(".note");
+  const stop=sgDecode([[q(".mk span"),.25,.95],[q("h2"),.6,1.5],[ps[0],1.6,2.35],[ps[1],2.2,3.3],[ps[2],3.15,3.65],[note,3.6,4.55],[q(".sig"),4.45,4.95],[btn.querySelector("span"),5.0,5.35],[$("#sgWSmall"),5.15,5.7]],
+    t=>{ rule.style.transform=`scaleX(${Math.min(1,Math.max(0,(t-1.5)/.35))})`; btn.style.opacity=Math.min(1,Math.max(0,(t-4.95)/.25));
+         note.style.borderLeftColor=`rgba(255,255,255,${.25*Math.min(1,Math.max(0,(t-3.55)/.2))})`; });
+  btn.onclick=async()=>{
+    stop();
+    if(!again){ try{ await api("/api/edition",{action:"seen"}); }catch(e){} if(S.edition) S.edition.welcome_seen=true; }
+    sgClose("#sgWelcome", done);
+  };
+}
+
+function sgWelcomeStd(again, done){
+  const W=SG_STD_WELCOME;
+  $("#sgWBox").innerHTML = `<div class="mk"><div class="sgdot"></div><span>${esc(W.label)}</span></div>
+    <h2>${esc(W.title)}</h2><div class="rule"></div><p class="sglead">${esc(W.lead)}</p>
+    ${W.body.map(t=>`<p>${esc(t)}</p>`).join("")}
+    <div style="height:26px"></div><button class="sgbtn" id="sgWGo" type="button"><span>CONTINUE</span>${sgArrow}</button>`;
+  $("#sgWSmall").textContent = "KOSAKSI.CO";
+  const el=$("#sgWelcome"); el.classList.remove("out"); el.classList.add("on"); sgFit();
+  const box=$("#sgWBox"), q=s=>box.querySelector(s), ps=box.querySelectorAll("p:not(.sglead)");
+  const rule=q(".rule"), btn=q("#sgWGo");
+  const stop=sgDecode([[q(".mk span"),.25,.95],[q("h2"),.6,1.5],[q(".sglead"),1.6,2.2],[ps[0],2.1,3.1],[ps[1],2.9,3.9],[btn.querySelector("span"),4.0,4.35],[$("#sgWSmall"),4.15,4.6]],
+    t=>{ rule.style.transform=`scaleX(${Math.min(1,Math.max(0,(t-1.5)/.35))})`; btn.style.opacity=Math.min(1,Math.max(0,(t-3.95)/.25)); });
+  btn.onclick=async()=>{
+    stop();
+    if(!again){ try{ await api("/api/edition",{action:"seen"}); }catch(e){} if(S.edition) S.edition.welcome_seen=true; }
+    sgClose("#sgWelcome", done);
+  };
+}
+
+/* 2b. every other time: welcome back */
+function sgBack(ed, done){
+  $("#sgBackLbl").textContent = ed.standard ? "KOSAKSI.CO" : `SPECIAL EDITION · ${ed.id}`;
+  $("#sgBackH").textContent = ed.name ? `Welcome back, ${ed.name}.` : "Welcome back.";
+  const el=$("#sgBack"); el.classList.remove("out"); el.classList.add("on"); sgFit();
+  const stop=sgDecode([[$("#sgBackLbl"),.1,.7],[$("#sgBackH"),.35,1.3]]);
+  let over=false; const finish=()=>{ if(over) return; over=true; stop(); clearTimeout(tm); sgClose("#sgBack", done); };
+  const tm=setTimeout(finish, sgCalm()?900:2700);
+  $("#sgBackSkip").onclick=finish; el.onclick=finish;
+}
+
+/* 3. then: Discord login (the normal one), the 5 favourites, the DNA lock, and the app */
+function sgNext(){
+  sgHold=false;
+  const ed=S&&S.edition; if(!ed) return;
+  if(!S.account){ if(!welcomeShown) showWelcome(); return; }        // "Continue" after logging in comes back here
+  if((ed.favs||[]).length < ed.fav_count) return sgPick();
+  go("library"); sgReveal();
+}
+function sgReveal(){ $("#sgCover").classList.add("gone"); }
+function sgSlots(){
+  const n=S.edition.fav_count;
+  $("#sgSlots").innerHTML = Array.from({length:n},(_,i)=>{ const g=SGF.pick[i];
+    return g ? `<div class="sgslot full" data-i="${i}" title="Remove">${g.poster?`<img src="${esc(g.poster)}" alt="">`:""}<b>${esc(g.name)}</b><span class="x">✕</span></div>`
+             : `<div class="sgslot">${i+1}</div>`; }).join("");
+  $("#sgCnt").innerHTML = `<b>${SGF.pick.length}</b> / ${n} PICKED`;
+  $("#sgPickGo").disabled = SGF.pick.length!==n;
+}
+const sgPicked = name => SGF.pick.some(p=>p.name.toLowerCase()===String(name).toLowerCase());
+function sgGrid(list, label){
+  SGF.list=list; $("#sgSub").textContent=label;
+  $("#sgGrid").innerHTML = list.length ? list.map((g,i)=>`<button class="sgcard ${sgPicked(g.name)?"picked":""}" data-i="${i}" type="button" style="animation-delay:${i*.04}s">
+      ${g.poster?`<img src="${esc(g.poster)}" alt="" loading="lazy" onerror="this.remove()">`:""}<div class="noimg">${esc((g.name||"?")[0])}</div>
+      <div class="nm"><b>${esc(g.name)}</b>${g.why?`<small>${esc(g.why)}</small>`:g.year?`<small>${esc(g.year)}</small>`:""}</div></button>`).join("")
+    : `<p class="sgsub">NOTHING FOUND. TRY ANOTHER NAME.</p>`;
+}
+async function sgLoadPicks(){
+  try{
+    const j=await api("/api/edition/picks?picked="+encodeURIComponent(JSON.stringify(SGF.pick.map(p=>p.name))));
+    if(SGF.searching) return;
+    const last=SGF.pick[SGF.pick.length-1];
+    sgGrid(j.games, last ? `BECAUSE YOU PICKED ${last.name.toUpperCase()}` : "POPULAR RIGHT NOW");
+  }catch(e){ $("#sgErr").textContent=e.message; }
+}
+function sgPick(){
+  SGF.pick=[...(S.edition.favs||[])].slice(0,S.edition.fav_count); SGF.searching=""; $("#sgQ").value=""; $("#sgErr").textContent="";
+  $("#sgPick").classList.remove("out"); $("#sgPick").classList.add("on");
+  sgSlots(); sgLoadPicks();
+}
+function sgToggle(g){
+  const n=S.edition.fav_count;
+  if(sgPicked(g.name)) SGF.pick=SGF.pick.filter(p=>p.name.toLowerCase()!==g.name.toLowerCase());
+  else if(SGF.pick.length<n) SGF.pick.push({name:g.name, poster:g.poster||g.header||""});
+  else { $("#sgErr").textContent=`You've picked ${n}. Remove one to change it.`; return; }
+  $("#sgErr").textContent=""; sgSlots();
+  if(SGF.searching) sgGrid(SGF.list, $("#sgSub").textContent); else sgLoadPicks();
+}
+$("#sgGrid").addEventListener("click",e=>{ const c=e.target.closest(".sgcard"); if(c) sgToggle(SGF.list[+c.dataset.i]); });
+$("#sgSlots").addEventListener("click",e=>{ const s=e.target.closest(".sgslot.full"); if(!s) return;
+  SGF.pick.splice(+s.dataset.i,1); sgSlots(); if(!SGF.searching) sgLoadPicks(); else sgGrid(SGF.list,$("#sgSub").textContent); });
+$("#sgQ").addEventListener("input",()=>{
+  clearTimeout(SGF.timer); const q=$("#sgQ").value.trim();
+  if(!q){ SGF.searching=""; return sgLoadPicks(); }
+  SGF.timer=setTimeout(async()=>{
+    SGF.searching=q; $("#sgSub").textContent="SEARCHING…";
+    try{ const j=await api("/api/search?q="+encodeURIComponent(q)); if(SGF.searching!==q) return;
+      sgGrid((j.results||[]).slice(0,18).map(r=>({name:r.name, poster:r.poster||r.header||"", year:r.year})), `RESULTS FOR “${q.toUpperCase()}”`);
+    }catch(e){ $("#sgSub").textContent=e.message.toUpperCase(); }
+  }, 380);
+});
+$("#sgPickGo").onclick=async()=>{
+  const b=$("#sgPickGo"); b.disabled=true;
+  try{ const j=await api("/api/edition",{action:"favs", games:SGF.pick}); S.edition.favs=j.favs;
+       sgClose("#sgPick"); sgLock(); }
+  catch(e){ $("#sgErr").textContent=e.message; b.disabled=false; }
+};
+async function sgLock(){
+  $("#sgLockFavs").innerHTML=(S.edition.favs||[]).map(g=>`<div title="${esc(g.name)}" style="${g.poster?`background-image:url('${esc(g.poster)}')`:""}"></div>`).join("");
+  $("#sgLockBar").style.width="0"; $("#sgLockNum").textContent="";
+  $("#sgLock").classList.remove("out"); $("#sgLock").classList.add("on");
+  try{ const d=await (await fetch("/api/dna")).json();
+    if(d.ready){ $("#sgLockNum").textContent="UNLOCKED"; $("#sgLockBar").style.width="100%"; }
+    else { const m=Math.min(d.minutes||0,d.need); $("#sgLockNum").textContent=`${m} / ${d.need} MIN`;
+           setTimeout(()=>$("#sgLockBar").style.width=Math.max(2,m/d.need*100)+"%",900); } }catch(e){}
+}
+$("#sgLockGo").onclick=()=>{ go("library"); sgReveal(); sgClose("#sgLock"); };
+if(SG){
+  addEventListener("resize", sgFit);
+  const wGo=$("#wGo").onclick; $("#wGo").onclick=()=>{ wGo(); sgNext(); };
+  $("#aeWelcome").onclick=()=>sgWelcome(S.edition, true, null);
+  $("#aeIntro").onclick=()=>sgIntro(S.edition, null);
+  (async()=>{
+    for(let i=0;i<40 && !(S&&S.edition);i++){ await refresh(); if(!(S&&S.edition)) await new Promise(r=>setTimeout(r,150)); }
+    const ed=S&&S.edition; if(!ed){ sgHold=false; if(S&&!S.account) showWelcome(); return sgReveal(); }
+    if(!ed.standard){ $("#sgPickLbl").textContent=`YOUR FAVOURITES · ${ed.id}`; $(".brand small").dataset.ed=ed.id; }
+    $("#aeId").textContent=ed.id; $("#aeFor").textContent=`Made for ${ed.full_name||ed.name}${ed.from?" by "+ed.from:""}.`;
+    sgIntro(ed, ()=> ed.welcome_seen ? sgBack(ed, sgNext) : sgWelcome(ed, false, sgNext));
+  })();
+}
 </script>
 </body>
 </html>
