@@ -3,6 +3,14 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.6.0
+- **A new first start.** kosaksi.co opens with a Player One intro and a short welcome, then you log in with
+  Discord and pick your 5 favourite games (popular picks first, or search; suggestions change as you pick).
+- **Character DNA starts with you.** Your favourites begin your Character DNA, which unlocks as you play: the
+  games you play and how long you play them.
+- **Welcome back.** Every later start greets you by your Discord name, then opens straight into the app.
+- **Cleaner and calmer.** A more minimal, animated look throughout the app.
+
 ## 1.5.0
 - **A new look.** kosaksi.co has a new logo and a clean black-and-white design, and opens with a short
   cinematic intro of the logo.
