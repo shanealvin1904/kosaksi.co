@@ -3,6 +3,12 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.6.1
+- **No more "GitHub" on your profile.** After a long session your Discord card could turn into "GitHub". Fixed.
+- **Moving posters load properly.** They're now small GIFs that Discord plays every time.
+- **Uploads are steadier.** If ImgBB has a hiccup, kosaksi.co tries again, and tells you if it really couldn't.
+- **Your game's name stays on the card,** even after a brief problem talking to Discord.
+
 ## 1.6.0
 - **A new first start.** kosaksi.co opens with a Player One intro and a short welcome, then you log in with
   Discord and pick your 5 favourite games (popular picks first, or search; suggestions change as you pick).

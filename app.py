@@ -80,7 +80,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.6.0"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.6.1"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
