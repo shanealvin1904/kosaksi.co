@@ -455,8 +455,8 @@ with sync_playwright() as pw:
     n_up = len(uploads)
     pg.click("#ppSave")
     pg.wait_for_selector("#pp.on", state="hidden", timeout=4000)
-    check("plain theme uses its public link, nothing uploaded", len(uploads) == n_up and
-          "raw.githubusercontent.com" in pg.eval_on_selector("#cgPoster", "e => e.style.backgroundImage"))
+    check("plain theme goes up once as the bundled image, never as a GitHub link", len(uploads) == n_up + 1 and
+          "githubusercontent" not in pg.eval_on_selector("#cgPoster", "e => e.style.backgroundImage"))
     pg.click("#cgPoster")
     pg.wait_for_selector("#pp.on", timeout=4000)
     pg.click("#ppTabs button[data-k=yours]")

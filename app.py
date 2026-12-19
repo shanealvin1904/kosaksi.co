@@ -65,6 +65,7 @@ def _data_dir():
 
 
 CONFIG_PATH = os.path.join(_data_dir(), "config.json")
+games_db.PROBLEM_LOG = os.path.join(_data_dir(), "problems.log")     # upload and GIF problems, to trace them
 _OLD_CONFIG = os.path.join(HERE, "config.json")   # earlier versions kept it next to the app
 if not os.path.exists(CONFIG_PATH) and os.path.exists(_OLD_CONFIG):
     try:
@@ -78,8 +79,8 @@ IS_WINDOWS = sys.platform == "win32"
 # kosaksi.co's own Discord Application ID, used for "Log in with Discord" and as the default.
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
-APP_VERSION = "1.6.0"   # a newer kosaksi.co replaces an older one that is still running
-EMBLEM_URL = "https://raw.githubusercontent.com/shanealvin1904/kosaksi.co/main/assets/emblems/%s.png"
+COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
+APP_VERSION = "1.6.1"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -94,9 +95,8 @@ DEFAULT_CONFIG = {
     "auth": None,             # Discord login tokens (access/refresh); never sent to the page
 }
 
-# Built-in posters ship in assets/posters. Discord needs a public link, so they are served from the
-# public GitHub repository; if that isn't reachable, the bundled file is uploaded once and the link remembered.
-POSTER_BASE_URL = "https://raw.githubusercontent.com/shanealvin1904/kosaksi.co/main/assets/posters/"
+# Built-in posters ship in assets/posters. Discord needs a public link, so the bundled file is uploaded to ImgBB
+# once and the link remembered. (Never a GitHub link: Discord could show the card as "GitHub".)
 POSTER_DIR = os.path.join(RES, "assets", "posters")
 
 
@@ -508,7 +508,7 @@ class PresenceManager:
         self.last_error = ""
         self.started_by_auto = False
         self.manual_since = None      # when a hand-started session was last confirmed
-        self.compat_mode = False      # set if this Discord version rejects newer fields
+        self.compat_until = 0         # while set, send the classic card: this Discord rejected the newer fields
         self._auth = None
         self.auth_error = ""
         self.last_push = 0
@@ -552,8 +552,14 @@ class PresenceManager:
                 if slim == activity:
                     raise
                 ipc.set_activity(slim)
-                self.compat_mode = True             # remember for next time
+                # remember it for a while, then try the full card again: one hiccup must not strip the game's
+                # name from the card for the rest of the session
+                self.compat_until = time.time() + COMPAT_RETRY
                 return
+
+    @property
+    def compat_mode(self):
+        return time.time() < self.compat_until
 
     def _compat(self, activity):
         if self.compat_mode:
@@ -622,15 +628,15 @@ class PresenceManager:
 
     def builtin_link(self, pid):
         """A public https link for a built-in poster that Discord can show."""
-        if pid not in {p["id"] for p in builtin_posters()}:
+        known = {p["id"]: p["id"] for p in builtin_posters() if re.fullmatch(r"[a-z0-9_-]+", str(p.get("id", "")))}
+        if pid not in known:
             raise KeyError("Unknown poster.")
+        pid = known[pid]                          # the catalog's own name, never the request's, opens the file
         cache = self.cfg.setdefault("poster_links", {})
-        if cache.get(pid):
+        if cache.get(pid) and not games_db.discord_cant_show(cache[pid]):
             return cache[pid]
-        url = POSTER_BASE_URL + pid + ".png"
-        if not games_db.url_exists(url):
-            with open(os.path.join(POSTER_DIR, pid + ".png"), "rb") as f:
-                url = games_db.upload_image(f.read())
+        with open(os.path.join(POSTER_DIR, pid + ".png"), "rb") as f:
+            url = games_db.upload_image(f.read())
         cache[pid] = url
         save_config(self.cfg)
         return url
@@ -712,14 +718,16 @@ class PresenceManager:
             return done[url]
         try:
             gif = glow.to_gif(fetch_image(url)[0])
-            if not gif:
-                return url                        # a still picture: nothing to convert
-            done[url] = games_db.upload_image(gif)
-            if len(done) > 200:
-                done.pop(next(iter(done)))
-            return done[url]
-        except Exception:
-            return url
+        except Exception as e:
+            games_db.log_problem("Moving poster %s: couldn't convert (%s)" % (url, e))
+            return url                            # Discord then shows it still
+        if not gif:
+            return url                            # a still picture: nothing to convert
+        # an upload problem is said out loud (set_poster shows it) rather than quietly saving a still poster
+        done[url] = games_db.upload_image(gif)
+        if len(done) > 200:
+            done.pop(next(iter(done)))
+        return done[url]
 
     def set_poster(self, uid, url):
         """Your preferred poster for a game (Letterboxd-style). An empty url resets it to the default."""
@@ -826,8 +834,10 @@ class PresenceManager:
         c = d["character"]
         link = (self.cfg.get("emblem_links") or {}).get(c["id"])
         if not link:
-            self._host_emblem(c["id"])                       # first time: put it on ImgBB in the background
-            link = EMBLEM_URL % c["id"]
+            # first time: put it on ImgBB in the background; the badge appears once it's there. Never hand Discord
+            # a GitHub link meanwhile: after a long session (when Character DNA unlocks) that showed up as "GitHub".
+            self._host_emblem(c["id"])
+            return None
         return {"image": link, "text": "Character DNA: %s · %d%%" % (c["name"], d["match"])}
 
     def _host_emblem(self, cid):
@@ -1386,6 +1396,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "library": manager.set_poster(data.get("uid"), url)})
             except KeyError as e:
                 return self._json({"ok": False, "error": e.args[0]}, 404)
+            except ValueError as e:                     # the moving poster couldn't go up to ImgBB: say so
+                return self._json({"ok": False, "error": str(e)}, 502)
         if path == "/api/rotation":
             try:
                 return self._json({"ok": True, "library": manager.set_rotation(

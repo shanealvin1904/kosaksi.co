@@ -16,7 +16,9 @@ STYLES = {
 SIZE = 400
 FRAMES = 18
 FRAME_MS = 70
-MAX_BYTES = 7 * 1024 * 1024
+# Discord fetches card pictures with a short time limit: a big GIF loads slowly or not at all (and is slow to put on
+# ImgBB). Its poster shows at about 120 px, so a small GIF looks the same and loads every time.
+MAX_BYTES = int(2.5 * 1024 * 1024)
 
 
 def _rgb(h):
@@ -108,7 +110,7 @@ def first_frame_png(gif_bytes):
     return buf.getvalue()
 
 
-def to_gif(data, max_side=600):
+def to_gif(data, max_side=400):
     """An animated WebP or APNG as a looping GIF, the moving format Discord plays. Transparent parts go black,
     timing is kept, and it shrinks until it fits under MAX_BYTES. Returns None for a still image."""
     from PIL import Image, ImageSequence
@@ -126,6 +128,9 @@ def to_gif(data, max_side=600):
             break
     side = max_side
     while True:
+        if side < 300 and len(frames) > 24:            # rather fewer frames than a tiny poster
+            frames, times = frames[::2], [a + b for a, b in zip(times[::2], times[1::2] + [0])]
+            side = max_side
         s = min(1.0, side / max(frames[0].size))
         size = (max(1, round(frames[0].width * s)), max(1, round(frames[0].height * s)))
         pal = [f.resize(size, Image.LANCZOS).quantize(colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG)

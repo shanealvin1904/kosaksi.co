@@ -9,6 +9,7 @@
   (Discord won't load anything from catbox.moe, so older catbox links are moved to ImgBB)
 """
 import json
+import os
 import re
 import threading
 import time
@@ -884,13 +885,34 @@ try:
 except Exception:
     BUILT_IN_IMGBB_KEY = ""
 IMGBB_URL = "https://api.imgbb.com/1/upload"
-NOT_FOR_DISCORD = ("catbox.moe",)    # Discord can't load images from these hosts: they show as a "?"
+# Hosts never handed to Discord: catbox images show as a "?", and GitHub links (raw.githubusercontent.com, where
+# older versions kept built-in posters and DNA emblems) could turn the card into "GitHub". Moved to ImgBB instead.
+NOT_FOR_DISCORD = ("catbox.moe", "githubusercontent.com", "github.com")
 
 
 def discord_cant_show(url):
     """True for a link on a host whose images Discord won't load."""
     host = urllib.parse.urlsplit(str(url or "")).hostname or ""
     return any(host == h or host.endswith("." + h) for h in NOT_FOR_DISCORD)
+
+
+PROBLEM_LOG = None      # set by the app: a small file of recent upload/GIF problems, to trace what went wrong
+
+
+def log_problem(text):
+    """Note a problem (never a key or a login) in the app's small problems log; keeps the last 200 lines."""
+    if not PROBLEM_LOG:
+        return
+    try:
+        lines = []
+        if os.path.exists(PROBLEM_LOG):
+            with open(PROBLEM_LOG, encoding="utf-8") as f:
+                lines = f.read().splitlines()[-199:]
+        lines.append(time.strftime("%Y-%m-%d %H:%M:%S ") + re.sub(r"key=[^&\s]+", "key=…", str(text))[:300])
+        with open(PROBLEM_LOG, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    except OSError:
+        pass
 
 
 def _imgbb(field, filename=None, ctype=None, key=None):
@@ -906,18 +928,29 @@ def _imgbb(field, filename=None, ctype=None, key=None):
     body = head + field + ("\r\n--%s--\r\n" % boundary).encode()
     req = urllib.request.Request(IMGBB_URL + "?key=" + urllib.parse.quote(key), data=body, method="POST",
                                  headers={**UA, "Content-Type": "multipart/form-data; boundary=" + boundary})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            j = json.loads(r.read().decode("utf-8", "replace") or "{}")
-    except urllib.error.HTTPError as e:
+    j = None
+    for attempt in range(3):                     # ImgBB sometimes drops a request or is busy: try again, then give up
         try:
-            j = json.loads(e.read().decode("utf-8", "replace") or "{}")
-        except ValueError:
-            j = {}
-        msg = ((j.get("error") or {}).get("message") if isinstance(j.get("error"), dict) else "") or "HTTP %s" % e.code
-        raise ValueError("Couldn't upload the image (%s). You can paste an image link instead." % msg)
-    except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ValueError("Couldn't upload the image (%s). You can paste an image link instead." % getattr(e, "reason", e))
+            with urllib.request.urlopen(req, timeout=90) as r:
+                j = json.loads(r.read().decode("utf-8", "replace") or "{}")
+            break
+        except urllib.error.HTTPError as e:
+            try:
+                j = json.loads(e.read().decode("utf-8", "replace") or "{}")
+            except ValueError:
+                j = {}
+            msg = ((j.get("error") or {}).get("message") if isinstance(j.get("error"), dict) else "") or "HTTP %s" % e.code
+            if (e.code >= 500 or e.code == 429) and attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            log_problem("ImgBB upload: " + msg)
+            raise ValueError("Couldn't upload the image (%s). You can paste an image link instead." % msg)
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            log_problem("ImgBB upload: %s" % getattr(e, "reason", e))
+            raise ValueError("Couldn't upload the image (%s). You can paste an image link instead." % getattr(e, "reason", e))
     url = ((j.get("data") or {}).get("url") or "") if isinstance(j, dict) else ""
     if not url.startswith("https://"):
         raise ValueError("The image host didn't give a link back. You can paste an image link instead.")
@@ -935,7 +968,7 @@ def upload_image(data):
 
 
 def rehost(url):
-    """Copy an image Discord can't load (a catbox link) to ImgBB and return the new link."""
+    """Copy an image that mustn't go to Discord (a catbox or GitHub link) to ImgBB and return the new link."""
     if not str(url or "").startswith("https://"):
         raise ValueError("Not an https image link.")
     return _imgbb(str(url).encode("utf-8"))

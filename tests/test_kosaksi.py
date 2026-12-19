@@ -332,6 +332,15 @@ class TestRobust(Base):
         self.m._push()                                 # next time it goes straight to the classic card
         self.assertEqual(len(self.discord.frames), n + 1)
 
+    def test_one_hiccup_doesnt_strip_the_game_name_for_good(self):
+        self.discord.reject_fields = {"name", "status_display_type"}
+        self.m.start(self.game())
+        self.assertNotIn("name", self.discord.activity)
+        self.discord.reject_fields = set()                     # it was a one-off
+        with mock.patch.object(app.time, "time", return_value=time.time() + app.COMPAT_RETRY + 1):
+            self.m._push()
+        self.assertEqual(self.discord.activity["name"], self.game()["name"])   # the full card again
+
     def test_discord_restart_card_comes_back(self):
         self.m.start(self.game())
         self.discord.restart()
@@ -797,18 +806,22 @@ class TestBuiltInPosters(Base):
             self.assertLess(len(data), 1024 * 1024, "small enough to load fast")
             self.assertTrue(p["name"] and p["tags"])
 
-    def test_link_from_public_repo(self):
-        with mock.patch.object(games_db, "url_exists", return_value=True), \
-                mock.patch.object(games_db, "upload_image") as up:
-            url = self.m.builtin_link("synthwave")
-        self.assertEqual(url, app.POSTER_BASE_URL + "synthwave.png")
-        up.assert_not_called()
+    def test_link_is_never_github(self):
+        # a GitHub link on the card could show the activity as "GitHub": built-in posters go to ImgBB
+        with mock.patch.object(games_db, "upload_image", return_value="https://i.ibb.co/s/syn.png") as up:
+            self.assertEqual(self.m.builtin_link("synthwave"), "https://i.ibb.co/s/syn.png")
+        up.assert_called_once()
+        self.m.cfg["poster_links"]["aurora"] = "https://raw.githubusercontent.com/x/y/main/assets/posters/aurora.png"
+        with mock.patch.object(games_db, "upload_image", return_value="https://i.ibb.co/s/aur.png"):
+            self.assertEqual(self.m.builtin_link("aurora"), "https://i.ibb.co/s/aur.png")   # an old saved GitHub link is replaced
+        self.assertTrue(games_db.discord_cant_show("https://raw.githubusercontent.com/a/b/c.png"))
+        self.assertTrue(games_db.discord_cant_show("https://github.com/a/b/raw/c.png"))
+        self.assertFalse(games_db.discord_cant_show("https://notgithub.com/c.png"))
 
-    def test_link_uploads_once_when_repo_unreachable(self):
-        with mock.patch.object(games_db, "url_exists", return_value=False), \
-                mock.patch.object(games_db, "upload_image", return_value="https://files.catbox.moe/syn.png") as up:
-            self.assertEqual(self.m.builtin_link("nebula"), "https://files.catbox.moe/syn.png")
-            self.assertEqual(self.m.builtin_link("nebula"), "https://files.catbox.moe/syn.png")
+    def test_link_uploads_once(self):
+        with mock.patch.object(games_db, "upload_image", return_value="https://i.ibb.co/n/neb.png") as up:
+            self.assertEqual(self.m.builtin_link("nebula"), "https://i.ibb.co/n/neb.png")
+            self.assertEqual(self.m.builtin_link("nebula"), "https://i.ibb.co/n/neb.png")
         self.assertEqual(up.call_count, 1, "remembered after the first upload")
         self.assertTrue(up.call_args[0][0].startswith(b"\x89PNG"))
 
@@ -1247,8 +1260,9 @@ class TestAPI(unittest.TestCase):
         for bad in ("/posters/../app.py", "/posters/app.py", "/posters/nope.png", "/posters/%2e%2e%2fapp.py"):
             code, _ = self.call(bad)
             self.assertEqual(code, 404, bad)
-        code, j = self.call("/api/builtin/use", {"id": "aurora"})
-        self.assertEqual((code, j["url"]), (200, app.POSTER_BASE_URL + "aurora.png"))
+        with mock.patch.object(games_db, "upload_image", return_value="https://i.ibb.co/a/aurora.png"):
+            code, j = self.call("/api/builtin/use", {"id": "aurora"})
+        self.assertEqual((code, j["url"]), (200, "https://i.ibb.co/a/aurora.png"))
         code, _ = self.call("/api/builtin/use", {"id": "nope"})
         self.assertEqual(code, 404)
 
@@ -1727,10 +1741,19 @@ class TestDNABadge(unittest.TestCase):
         self.m.cfg["dna_badge"] = True
         with mock.patch.object(self.m, "_host_emblem") as host:
             a = self.m.build_activity({"name": "Halo Infinite", "poster": "https://x/p.png"})["assets"]
-        self.assertEqual(a["small_image"], app.EMBLEM_URL % "chief")         # until its ImgBB copy is ready...
+        self.assertNotIn("small_image", a)                                  # nothing until its ImgBB copy is ready...
         host.assert_called_once_with("chief")                                # ...which is being made
+        self.m.cfg["emblem_links"] = {"chief": "https://i.ibb.co/e/chief.png"}
+        a = self.m.build_activity({"name": "Halo Infinite", "poster": "https://x/p.png"})["assets"]
         self.assertTrue(a["small_text"].startswith("Character DNA: Master Chief · "))
-        self.assertTrue(a["small_image"].startswith("https://"))
+
+    def test_the_card_never_points_discord_at_github(self):
+        # found by a user: after a long session (Character DNA unlocking) the profile showed "GitHub"
+        self.m.cfg["dna_badge"] = True
+        with mock.patch.object(self.m, "_host_emblem"):
+            a = self.m.build_activity({"name": "Halo Infinite", "poster": "https://x/p.png"})
+        self.assertNotIn("github", json.dumps(a).lower())
+        self.assertNotIn("githubusercontent", open(os.path.join(ROOT, "app.py")).read())
 
     def test_badge_uses_the_hosted_emblem(self):
         self.m.cfg["dna_badge"] = True
@@ -2005,10 +2028,45 @@ class TestMovingPosters(unittest.TestCase):
         gif = glow.to_gif(self.webp(alpha=True))
         im = Image.open(io.BytesIO(gif))
         self.assertEqual((im.format, im.n_frames, im.info.get("loop")), ("GIF", 4, 0))
-        self.assertEqual(im.size, (300, 450))                                   # the poster's shape is kept
+        self.assertEqual(im.size, (267, 400))         # the poster's shape is kept, at most 400 px: small loads every time
         self.assertEqual(im.convert("RGB").getpixel((5, 5)), (0, 0, 0))        # see-through parts go black
         im.seek(2)
         self.assertEqual(im.info.get("duration"), 120)                          # and so is its timing
+
+    def test_a_moving_poster_stays_small_enough_for_discord(self):
+        from PIL import Image as I
+        noisy = [I.effect_noise((600, 900), 60 + i).convert("RGB") for i in range(40)]
+        out = io.BytesIO()
+        noisy[0].save(out, "WEBP", save_all=True, append_images=noisy[1:], duration=60, loop=0, quality=80)
+        gif = glow.to_gif(out.getvalue())
+        self.assertLessEqual(len(gif), glow.MAX_BYTES)
+        self.assertLessEqual(glow.MAX_BYTES, 3 * 1024 * 1024)
+
+    def test_imgbb_hiccup_is_retried_and_failures_are_logged(self):
+        import urllib.error
+        calls = []
+
+        class R:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b'{"data": {"url": "https://i.ibb.co/x/g.gif"}}'
+
+        def flaky(req, timeout=None):
+            calls.append(1)
+            if len(calls) == 1:
+                raise urllib.error.URLError("connection reset")
+            return R()
+        log = os.path.join(tempfile.mkdtemp(), "problems.log")
+        with mock.patch.object(games_db, "BUILT_IN_IMGBB_KEY", "k"), mock.patch.object(games_db, "PROBLEM_LOG", log), \
+                mock.patch.object(games_db.time, "sleep"), mock.patch.object(games_db.urllib.request, "urlopen", flaky):
+            self.assertEqual(games_db.upload_image(b"GIF89a" + b"0" * 20), "https://i.ibb.co/x/g.gif")
+            self.assertEqual(len(calls), 2)                                     # one hiccup, then it went up
+            with mock.patch.object(games_db.urllib.request, "urlopen", side_effect=urllib.error.URLError("down")):
+                with self.assertRaises(ValueError):
+                    games_db.upload_image(b"GIF89a" + b"0" * 20)
+        text = open(log).read()
+        self.assertIn("ImgBB upload: down", text)
+        self.assertNotIn("key=k", text)
 
     def test_a_still_picture_is_left_alone(self):
         self.assertIsNone(glow.to_gif(self.webp(frames=1)))
