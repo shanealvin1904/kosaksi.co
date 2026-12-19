@@ -628,8 +628,10 @@ class PresenceManager:
 
     def builtin_link(self, pid):
         """A public https link for a built-in poster that Discord can show."""
-        if pid not in {p["id"] for p in builtin_posters()}:
+        known = {p["id"]: p["id"] for p in builtin_posters() if re.fullmatch(r"[a-z0-9_-]+", str(p.get("id", "")))}
+        if pid not in known:
             raise KeyError("Unknown poster.")
+        pid = known[pid]                          # the catalog's own name, never the request's, opens the file
         cache = self.cfg.setdefault("poster_links", {})
         if cache.get(pid) and not games_db.discord_cant_show(cache[pid]):
             return cache[pid]
