@@ -65,6 +65,7 @@ def _data_dir():
 
 
 CONFIG_PATH = os.path.join(_data_dir(), "config.json")
+games_db.PROBLEM_LOG = os.path.join(_data_dir(), "problems.log")     # upload and GIF problems, to trace them
 _OLD_CONFIG = os.path.join(HERE, "config.json")   # earlier versions kept it next to the app
 if not os.path.exists(CONFIG_PATH) and os.path.exists(_OLD_CONFIG):
     try:
@@ -715,14 +716,16 @@ class PresenceManager:
             return done[url]
         try:
             gif = glow.to_gif(fetch_image(url)[0])
-            if not gif:
-                return url                        # a still picture: nothing to convert
-            done[url] = games_db.upload_image(gif)
-            if len(done) > 200:
-                done.pop(next(iter(done)))
-            return done[url]
-        except Exception:
-            return url
+        except Exception as e:
+            games_db.log_problem("Moving poster %s: couldn't convert (%s)" % (url, e))
+            return url                            # Discord then shows it still
+        if not gif:
+            return url                            # a still picture: nothing to convert
+        # an upload problem is said out loud (set_poster shows it) rather than quietly saving a still poster
+        done[url] = games_db.upload_image(gif)
+        if len(done) > 200:
+            done.pop(next(iter(done)))
+        return done[url]
 
     def set_poster(self, uid, url):
         """Your preferred poster for a game (Letterboxd-style). An empty url resets it to the default."""
@@ -1391,6 +1394,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "library": manager.set_poster(data.get("uid"), url)})
             except KeyError as e:
                 return self._json({"ok": False, "error": e.args[0]}, 404)
+            except ValueError as e:                     # the moving poster couldn't go up to ImgBB: say so
+                return self._json({"ok": False, "error": str(e)}, 502)
         if path == "/api/rotation":
             try:
                 return self._json({"ok": True, "library": manager.set_rotation(

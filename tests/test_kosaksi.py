@@ -2028,10 +2028,45 @@ class TestMovingPosters(unittest.TestCase):
         gif = glow.to_gif(self.webp(alpha=True))
         im = Image.open(io.BytesIO(gif))
         self.assertEqual((im.format, im.n_frames, im.info.get("loop")), ("GIF", 4, 0))
-        self.assertEqual(im.size, (300, 450))                                   # the poster's shape is kept
+        self.assertEqual(im.size, (267, 400))         # the poster's shape is kept, at most 400 px: small loads every time
         self.assertEqual(im.convert("RGB").getpixel((5, 5)), (0, 0, 0))        # see-through parts go black
         im.seek(2)
         self.assertEqual(im.info.get("duration"), 120)                          # and so is its timing
+
+    def test_a_moving_poster_stays_small_enough_for_discord(self):
+        from PIL import Image as I
+        noisy = [I.effect_noise((600, 900), 60 + i).convert("RGB") for i in range(40)]
+        out = io.BytesIO()
+        noisy[0].save(out, "WEBP", save_all=True, append_images=noisy[1:], duration=60, loop=0, quality=80)
+        gif = glow.to_gif(out.getvalue())
+        self.assertLessEqual(len(gif), glow.MAX_BYTES)
+        self.assertLessEqual(glow.MAX_BYTES, 3 * 1024 * 1024)
+
+    def test_imgbb_hiccup_is_retried_and_failures_are_logged(self):
+        import urllib.error
+        calls = []
+
+        class R:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b'{"data": {"url": "https://i.ibb.co/x/g.gif"}}'
+
+        def flaky(req, timeout=None):
+            calls.append(1)
+            if len(calls) == 1:
+                raise urllib.error.URLError("connection reset")
+            return R()
+        log = os.path.join(tempfile.mkdtemp(), "problems.log")
+        with mock.patch.object(games_db, "BUILT_IN_IMGBB_KEY", "k"), mock.patch.object(games_db, "PROBLEM_LOG", log), \
+                mock.patch.object(games_db.time, "sleep"), mock.patch.object(games_db.urllib.request, "urlopen", flaky):
+            self.assertEqual(games_db.upload_image(b"GIF89a" + b"0" * 20), "https://i.ibb.co/x/g.gif")
+            self.assertEqual(len(calls), 2)                                     # one hiccup, then it went up
+            with mock.patch.object(games_db.urllib.request, "urlopen", side_effect=urllib.error.URLError("down")):
+                with self.assertRaises(ValueError):
+                    games_db.upload_image(b"GIF89a" + b"0" * 20)
+        text = open(log).read()
+        self.assertIn("ImgBB upload: down", text)
+        self.assertNotIn("key=k", text)
 
     def test_a_still_picture_is_left_alone(self):
         self.assertIsNone(glow.to_gif(self.webp(frames=1)))
