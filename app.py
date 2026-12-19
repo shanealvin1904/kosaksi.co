@@ -78,8 +78,8 @@ IS_WINDOWS = sys.platform == "win32"
 # kosaksi.co's own Discord Application ID, used for "Log in with Discord" and as the default.
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
+COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
 APP_VERSION = "1.6.0"   # a newer kosaksi.co replaces an older one that is still running
-EMBLEM_URL = "https://raw.githubusercontent.com/shanealvin1904/kosaksi.co/main/assets/emblems/%s.png"
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -94,9 +94,8 @@ DEFAULT_CONFIG = {
     "auth": None,             # Discord login tokens (access/refresh); never sent to the page
 }
 
-# Built-in posters ship in assets/posters. Discord needs a public link, so they are served from the
-# public GitHub repository; if that isn't reachable, the bundled file is uploaded once and the link remembered.
-POSTER_BASE_URL = "https://raw.githubusercontent.com/shanealvin1904/kosaksi.co/main/assets/posters/"
+# Built-in posters ship in assets/posters. Discord needs a public link, so the bundled file is uploaded to ImgBB
+# once and the link remembered. (Never a GitHub link: Discord could show the card as "GitHub".)
 POSTER_DIR = os.path.join(RES, "assets", "posters")
 
 
@@ -508,7 +507,7 @@ class PresenceManager:
         self.last_error = ""
         self.started_by_auto = False
         self.manual_since = None      # when a hand-started session was last confirmed
-        self.compat_mode = False      # set if this Discord version rejects newer fields
+        self.compat_until = 0         # while set, send the classic card: this Discord rejected the newer fields
         self._auth = None
         self.auth_error = ""
         self.last_push = 0
@@ -552,8 +551,14 @@ class PresenceManager:
                 if slim == activity:
                     raise
                 ipc.set_activity(slim)
-                self.compat_mode = True             # remember for next time
+                # remember it for a while, then try the full card again: one hiccup must not strip the game's
+                # name from the card for the rest of the session
+                self.compat_until = time.time() + COMPAT_RETRY
                 return
+
+    @property
+    def compat_mode(self):
+        return time.time() < self.compat_until
 
     def _compat(self, activity):
         if self.compat_mode:
@@ -625,12 +630,10 @@ class PresenceManager:
         if pid not in {p["id"] for p in builtin_posters()}:
             raise KeyError("Unknown poster.")
         cache = self.cfg.setdefault("poster_links", {})
-        if cache.get(pid):
+        if cache.get(pid) and not games_db.discord_cant_show(cache[pid]):
             return cache[pid]
-        url = POSTER_BASE_URL + pid + ".png"
-        if not games_db.url_exists(url):
-            with open(os.path.join(POSTER_DIR, pid + ".png"), "rb") as f:
-                url = games_db.upload_image(f.read())
+        with open(os.path.join(POSTER_DIR, pid + ".png"), "rb") as f:
+            url = games_db.upload_image(f.read())
         cache[pid] = url
         save_config(self.cfg)
         return url
@@ -826,8 +829,10 @@ class PresenceManager:
         c = d["character"]
         link = (self.cfg.get("emblem_links") or {}).get(c["id"])
         if not link:
-            self._host_emblem(c["id"])                       # first time: put it on ImgBB in the background
-            link = EMBLEM_URL % c["id"]
+            # first time: put it on ImgBB in the background; the badge appears once it's there. Never hand Discord
+            # a GitHub link meanwhile: after a long session (when Character DNA unlocks) that showed up as "GitHub".
+            self._host_emblem(c["id"])
+            return None
         return {"image": link, "text": "Character DNA: %s · %d%%" % (c["name"], d["match"])}
 
     def _host_emblem(self, cid):

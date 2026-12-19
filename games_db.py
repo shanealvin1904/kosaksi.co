@@ -884,7 +884,9 @@ try:
 except Exception:
     BUILT_IN_IMGBB_KEY = ""
 IMGBB_URL = "https://api.imgbb.com/1/upload"
-NOT_FOR_DISCORD = ("catbox.moe",)    # Discord can't load images from these hosts: they show as a "?"
+# Hosts never handed to Discord: catbox images show as a "?", and GitHub links (raw.githubusercontent.com, where
+# older versions kept built-in posters and DNA emblems) could turn the card into "GitHub". Moved to ImgBB instead.
+NOT_FOR_DISCORD = ("catbox.moe", "githubusercontent.com", "github.com")
 
 
 def discord_cant_show(url):
@@ -935,7 +937,7 @@ def upload_image(data):
 
 
 def rehost(url):
-    """Copy an image Discord can't load (a catbox link) to ImgBB and return the new link."""
+    """Copy an image that mustn't go to Discord (a catbox or GitHub link) to ImgBB and return the new link."""
     if not str(url or "").startswith("https://"):
         raise ValueError("Not an https image link.")
     return _imgbb(str(url).encode("utf-8"))
