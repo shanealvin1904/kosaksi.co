@@ -80,7 +80,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.6.1"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.6.2"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -271,7 +271,9 @@ def mac_app_info(path):
 
 
 def _tidy(name):
-    return re.sub(r"\s*(\(TM\)|™|®)\s*", " ", name).strip()
+    for mark in ("(TM)", "™", "®"):
+        name = name.replace(mark, " ")
+    return " ".join(name.split())
 
 
 def link_target(path):
@@ -1205,10 +1207,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if u.path.startswith("/posters/"):
             name = os.path.basename(u.path)
-            ids = {p["id"] for p in builtin_posters()}
-            if not name.endswith(".png") or name[:-4] not in ids:
+            files = {p["id"] + ".png": p["id"] + ".png" for p in builtin_posters()
+                     if re.fullmatch(r"[a-z0-9_-]+", str(p.get("id", "")))}
+            if name not in files:
                 return self._json({"error": "not found"}, 404)
-            with open(os.path.join(POSTER_DIR, name), "rb") as f:
+            with open(os.path.join(POSTER_DIR, files[name]), "rb") as f:   # the catalog's own file name
                 body = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
