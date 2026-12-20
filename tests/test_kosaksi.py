@@ -2068,6 +2068,25 @@ class TestMovingPosters(unittest.TestCase):
         self.assertIn("ImgBB upload: down", text)
         self.assertNotIn("key=k", text)
 
+    def test_only_real_steamgriddb_links_count_as_moving_posters(self):
+        self.assertTrue(games_db.needs_gif("https://cdn2.steamgriddb.com/grid/a.webp"))
+        self.assertTrue(games_db.needs_gif("https://steamgriddb.com/a.png"))
+        self.assertFalse(games_db.needs_gif("https://evilsteamgriddb.com/a.webp"))     # a look-alike site
+        self.assertFalse(games_db.needs_gif("https://steamgriddb.com.evil.io/a.webp"))
+
+    def test_data_is_only_fetched_from_known_services(self):
+        with self.assertRaises(ValueError):
+            games_db._get_json("https://127.0.0.1/x")
+        with self.assertRaises(ValueError):
+            games_db._get_json("http://en.wikipedia.org/w/api.php")
+        self.assertTrue(games_db._known_api("https://de.wikipedia.org/w/api.php"))
+        self.assertFalse(games_db._known_api("https://wikipedia.org.evil.io/"))
+        self.assertFalse(games_db.url_exists("https://localhost/poster.png"))
+
+    def test_game_names_lose_trademark_marks_quickly(self):
+        self.assertEqual(app._tidy("DOOM(TM)  Eternal®"), "DOOM Eternal")
+        t = time.time(); app._tidy(" " * 50000 + "x"); self.assertLess(time.time() - t, 0.5)
+
     def test_a_still_picture_is_left_alone(self):
         self.assertIsNone(glow.to_gif(self.webp(frames=1)))
 
@@ -2391,7 +2410,7 @@ class TestGameFinder(unittest.TestCase):
         with open(p, "wb") as f:
             f.write(b"x" * size)
         if exe:
-            os.chmod(p, 0o755)
+            os.chmod(p, 0o700)
         return p
 
     def test_browse_lists_folders_and_programs_and_marks_playing(self):

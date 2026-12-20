@@ -20,18 +20,50 @@ import urllib.parse
 import uuid
 import urllib.request
 
+def _public_hostname(host):
+    """True unless the name points at this computer or the local network (a link must never reach those)."""
+    import ipaddress
+    import socket
+    try:
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return bool(infos)
+
+
 UA = {"User-Agent": "kosaksi.co/1.0 (Discord presence tool; https://github.com/shanealvin1904/kosaksi.co)"}
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 WD_API = "https://www.wikidata.org/w/api.php"
 
 
+# The only hosts kosaksi.co asks for data (Wikipedia/Wikidata in any language, Steam, RAWG, SteamGridDB, KLIPY, GitHub, Discord).
+API_HOSTS = ("wikipedia.org", "wikidata.org", "steampowered.com", "rawg.io", "steamgriddb.com", "klipy.com", "github.com",
+             "discord.com")
+
+
+def _known_api(url):
+    p = urllib.parse.urlparse(url)
+    host = (p.hostname or "").lower()
+    return p.scheme == "https" and any(host == h or host.endswith("." + h) for h in API_HOSTS)
+
+
 def _get_json(url, timeout=10, headers=None):
+    if not _known_api(url):
+        raise ValueError("Not a service kosaksi.co uses.")
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
 def url_exists(url, timeout=6):
+    """Whether a public https link answers (a poster checked before it goes on the card)."""
+    p = urllib.parse.urlparse(str(url or ""))
+    if p.scheme != "https" or not p.hostname or not _public_hostname(p.hostname):
+        return False
     try:
         req = urllib.request.Request(url, headers=UA, method="HEAD")
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -728,7 +760,8 @@ def _sgdb_art(name, steam_id, key):
 def needs_gif(url):
     """A SteamGridDB moving poster that isn't a GIF yet (animated WebP or APNG)."""
     p = urllib.parse.urlparse(str(url or ""))
-    return (p.scheme == "https" and (p.hostname or "").endswith("steamgriddb.com")
+    host = (p.hostname or "").lower()
+    return (p.scheme == "https" and (host == "steamgriddb.com" or host.endswith(".steamgriddb.com"))
             and p.path.lower().endswith((".webp", ".png")))
 
 

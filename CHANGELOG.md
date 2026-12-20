@@ -3,6 +3,10 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.6.2
+- **Security fixes.** Tighter checks on which websites kosaksi.co talks to and which pictures it accepts as moving
+  posters, and game-name clean-up that can't be slowed down by an unusual name.
+
 ## 1.6.1
 - **No more "GitHub" on your profile.** After a long session your Discord card could turn into "GitHub". Fixed.
 - **Moving posters load properly.** They're now small GIFs that Discord plays every time.
