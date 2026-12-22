@@ -107,6 +107,25 @@ def fake_get_json(url, timeout=10, headers=None):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["gsrsearch"][0].lower()
         hits = [p for p in WIKI if any(w in p["title"].lower() for w in q.replace(" video game", "").split())]
         return {"query": {"pages": hits}} if hits else {"batchcomplete": True}
+    if "ISteamChartsService/GetMostPlayedGames" in url:
+        return {"response": {"ranks": [{"rank": 1, "appid": 730, "peak_in_game": 1500000}, {"rank": 2, "appid": 1675200, "peak_in_game": 5},
+                                       {"rank": 3, "appid": 570, "peak_in_game": 700000}]}}
+    if "store.steampowered.com/api/appdetails" in url and "filters=basic" in url:
+        aid = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["appids"][0]
+        names = {"730": ("Counter-Strike 2", "game"), "1675200": ("Steam Deck", "hardware"), "570": ("Dota 2", "game")}
+        n, t = names.get(aid, ("?", "dlc"))
+        return {aid: {"success": True, "data": {"name": n, "type": t}}}
+    if "store.steampowered.com/search/results/" in url:
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        assert qs.get("json") == ["1"] and qs.get("category1") == ["998"]
+        start, count = int(qs["start"][0]), int(qs["count"][0])
+        logo = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/%d/abc/capsule_sm_120.jpg?t=1"
+        if qs.get("filter") == ["topsellers"] and "specials" not in qs and "maxprice" not in qs:
+            names = ["Steam Deck"] + ["Top Game %d" % n for n in range(1, 130)]
+        else:
+            names = ["%s Game %d" % (qs.get("filter", ["x"])[0], n) for n in range(1, 8)]
+        items = [{"name": nm, "logo": logo % (5000 + n)} for n, nm in enumerate(names)][start:start + count]
+        return {"desc": "", "items": items}
     if "steamgriddb.com" in url:
         if (headers or {}).get("Authorization") != "Bearer sgdbkey":
             raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
@@ -2086,6 +2105,38 @@ class TestMovingPosters(unittest.TestCase):
     def test_game_names_lose_trademark_marks_quickly(self):
         self.assertEqual(app._tidy("DOOM(TM)  Eternal®"), "DOOM Eternal")
         t = time.time(); app._tidy(" " * 50000 + "x"); self.assertLess(time.time() - t, 0.5)
+
+    def test_catalog_most_played_is_live_and_games_only(self):
+        games_db._CATALOG.clear(); games_db._NAMES.clear()
+        with mock.patch.object(games_db, "_get_json", fake_get_json):
+            d = games_db.catalog("live")
+        self.assertEqual([(g["name"], g["rank"], g["players"]) for g in d["games"]],
+                         [("Counter-Strike 2", 1, 1500000), ("Dota 2", 3, 700000)])         # hardware left out
+        self.assertFalse(d["more"])
+        self.assertTrue(all(g["poster"].startswith("https://") and g["source"] == "Steam" for g in d["games"]))
+
+    def test_catalog_pages_through_hundreds_of_games(self):
+        games_db._CATALOG.clear()
+        with mock.patch.object(games_db, "_get_json", fake_get_json):
+            p1 = games_db.catalog("top", 0)
+            p2 = games_db.catalog("top", 50)
+            p3 = games_db.catalog("top", 100)
+        self.assertEqual(len(p1["games"]), 49)                                 # "Steam Deck" isn't a game
+        self.assertEqual(p1["games"][0]["name"], "Top Game 1")
+        self.assertEqual((len(p2["games"]), p2["more"]), (50, True))
+        self.assertEqual((len(p3["games"]), p3["more"]), (30, False))          # 130 in all: that's the end
+        self.assertEqual(p2["games"][0]["rank"], 51)
+        self.assertIn("capsule_sm_120", p1["games"][0]["capsule"])              # Steam's own small picture as a fallback
+        with mock.patch.object(games_db, "_get_json", side_effect=AssertionError("cached")):
+            self.assertIs(games_db.catalog("top", 0), p1)                       # 30 minutes of cache
+        self.assertEqual([x["id"] for x in games_db.catalog_lists()], ["live", "top", "new", "soon", "deals", "free"])
+
+    def test_catalog_survives_steam_being_down(self):
+        games_db._CATALOG.clear()
+        with mock.patch.object(games_db, "_get_json", side_effect=OSError("down")):
+            d = games_db.catalog("new")
+        self.assertEqual((d["games"], d["more"]), ([], False))
+        self.assertNotIn(("new", 0, 50), games_db._CATALOG)                    # not cached: retried next time
 
     def test_a_still_picture_is_left_alone(self):
         self.assertIsNone(glow.to_gif(self.webp(frames=1)))

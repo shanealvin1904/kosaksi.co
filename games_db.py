@@ -122,6 +122,101 @@ def search_steam(query):
     return out
 
 
+# ---------------------------------------------------------------- live catalog (Steam's public charts and store lists)
+STEAM_CHARTS = "https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/"
+STEAM_LIST = "https://store.steampowered.com/search/results/?json=1&cc=US&l=english&category1=998"   # games only
+CATALOG_LISTS = [            # id, title, the store list's own filter (None: the live player chart)
+    ("live", "Most played", None),
+    ("top", "Top sellers", "filter=topsellers"),
+    ("new", "New & trending", "filter=popularnew"),
+    ("soon", "Coming soon", "filter=popularcomingsoon"),
+    ("deals", "Deals", "specials=1&filter=topsellers"),
+    ("free", "Free to play", "maxprice=free&filter=topsellers"),
+]
+CATALOG_TTL = 1800           # the lists change slowly: refresh every 30 minutes
+CATALOG_PAGE = 50
+_CATALOG = {}                # (list, start) -> (time, page)
+_NAMES = {}                  # Steam app id -> name, learnt from the lists (saves asking Steam one by one)
+_NOT_GAMES = re.compile(r"^(steam (deck|machine|frame|controller|link)|valve index|wallpaper engine|soundpad)\b", re.I)
+
+
+def _steam_card(aid, name, **extra):
+    cdn = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/%s/" % aid
+    return dict({"uid": "steam:%s" % aid, "source": "Steam", "steam_id": aid, "name": name, "year": "",
+                 "poster": cdn + "library_600x900.jpg", "artwork": cdn + "library_hero.jpg", "header": cdn + "header.jpg",
+                 "capsule": cdn + "capsule_231x87.jpg", "screenshots": [],
+                 "url": "https://store.steampowered.com/app/%s" % aid, "genres": ""}, **extra)
+
+
+def _steam_name(aid):
+    """A Steam app's name if it is a game (None if it isn't, or Steam doesn't say)."""
+    if aid in _NAMES:
+        return _NAMES[aid]
+    try:
+        d = (_get_json("https://store.steampowered.com/api/appdetails?appids=%d&filters=basic&l=english" % int(aid),
+                       timeout=8) or {}).get(str(aid)) or {}
+    except Exception:
+        return None
+    data = d.get("data") or {}
+    name = data.get("name") if d.get("success") and data.get("type") == "game" else None
+    _NAMES[aid] = name
+    return name
+
+
+def _store_list(params, start, count):
+    """One page of a Steam store list: [(app id, name, small picture)], and whether there is more."""
+    d = _get_json("%s&%s&start=%d&count=%d" % (STEAM_LIST, params, start, count), timeout=12) or {}
+    out = []
+    for it in d.get("items") or []:
+        m = re.search(r"/apps/(\d+)/", it.get("logo") or "")
+        name = (it.get("name") or "").strip()
+        if m and name:
+            out.append((int(m.group(1)), name, it.get("logo")))
+    return out, len(d.get("items") or []) >= count
+
+
+def catalog(list_id="live", start=0, count=CATALOG_PAGE):
+    """A page of the live catalog: {"list", "start", "games", "more", "updated"}. Cached for 30 minutes;
+    a page that can't be fetched comes back empty (and isn't cached) rather than failing."""
+    lists = {x[0]: x for x in CATALOG_LISTS}
+    list_id = list_id if list_id in lists else "live"
+    start, count = max(0, int(start)), max(1, min(100, int(count)))
+    now = time.time()
+    hit = _CATALOG.get((list_id, start, count))
+    if hit and now - hit[0] < CATALOG_TTL:
+        return hit[1]
+    games, more = [], False
+    try:
+        if lists[list_id][2] is None:
+            ranks = [r for r in (((_get_json(STEAM_CHARTS, timeout=10) or {}).get("response") or {}).get("ranks") or [])
+                     if r.get("appid")]
+            part = ranks[start:start + count]
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(8) as pool:
+                names = list(pool.map(lambda r: _steam_name(r["appid"]), part))
+            for r, name in zip(part, names):
+                if name and not _NOT_GAMES.match(name):
+                    games.append(_steam_card(r["appid"], name, rank=r.get("rank") or start + len(games) + 1,
+                                             players=int(r.get("peak_in_game") or 0)))
+            more = start + count < len(ranks)
+        else:
+            rows, more = _store_list(lists[list_id][2], start, count)
+            for n, (aid, name, logo) in enumerate(rows):
+                _NAMES.setdefault(aid, name)
+                if not _NOT_GAMES.match(name):
+                    games.append(_steam_card(aid, name, rank=start + n + 1, capsule=logo or None))
+    except Exception as e:
+        log_problem("Catalog (%s): %s" % (list_id, e))
+    page = {"list": list_id, "start": start, "next": start + count, "games": games, "more": more, "updated": int(now)}
+    if games:
+        _CATALOG[(list_id, start, count)] = (now, page)
+    return page
+
+
+def catalog_lists():
+    return [{"id": i, "title": t} for i, t, _ in CATALOG_LISTS]
+
+
 def steam_details(app_id):
     data = _get_json("https://store.steampowered.com/api/appdetails?appids=%s&l=english" % int(app_id))
     d = (data.get(str(app_id)) or {}).get("data") or {}

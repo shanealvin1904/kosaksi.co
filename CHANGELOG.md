@@ -3,6 +3,13 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.7.0
+- **Trending games.** A live catalog straight from Steam: Most played, Top sellers, New & trending, Coming soon,
+  Deals and Free to play. Hundreds of games, more as you scroll, and a search for any game.
+- **Go live in one click.** Pick a game anywhere in the catalog and press Go live now. It's on your Discord profile
+  straight away, with its poster and a timer. Add it to My Games or customize it first if you like.
+- **Trending now on the main screen.** The top games of the moment, right where you start.
+
 ## 1.6.2
 - **Security fixes.** Tighter checks on which websites kosaksi.co talks to and which pictures it accepts as moving
   posters, and game-name clean-up that can't be slowed down by an unusual name.

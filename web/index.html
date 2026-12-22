@@ -64,6 +64,50 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 .btn.sm{padding:7px 12px;font-size:12px;border-radius:10px}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:22px}
+/* Trending now: a live row of what's hot on Steam, on the main screen */
+.trend{margin-top:30px}
+.catbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.catbar input{margin-left:auto;min-width:220px;flex:0 1 300px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  color:inherit;border-radius:999px;padding:10px 16px;font:inherit;outline:none}
+.catbar input:focus{border-color:rgba(255,255,255,.4)}
+#catTabs .chip{cursor:pointer}
+#catTabs .chip.on{background:#fff;color:#000;border-color:#fff;opacity:1}
+.catgrid .card{position:relative;animation:trIn .4s ease both}
+.catgrid .rank{position:absolute;left:8px;top:8px;z-index:2;font:700 12px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.72);color:#fff;padding:5px 7px;border-radius:7px}
+.catgrid .ply{position:absolute;right:8px;top:8px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
+.catmore{display:flex;justify-content:center;padding:26px 0 40px;min-height:40px}
+.qs{position:fixed;inset:0;z-index:240;display:grid;place-items:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .2s ease}
+.qs.on{opacity:1;pointer-events:auto}
+.qsbox{position:relative;display:flex;gap:26px;width:min(720px,92vw);background:#0d0d0f;border:1px solid rgba(255,255,255,.1);
+  border-radius:22px;padding:24px;transform:translateY(10px) scale(.98);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.qs.on .qsbox{transform:none}
+.qsart{flex:0 0 200px;aspect-ratio:2/3;border-radius:14px;background:#151518 center/cover no-repeat;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.qsbody{display:flex;flex-direction:column;gap:12px;min-width:0;padding-top:6px}
+.qsbody h2{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.1}
+.qsbtns{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.qsbtns .btn{justify-content:center}
+.qs .x{position:absolute;right:14px;top:14px;background:none;border:0;color:inherit;opacity:.6;cursor:pointer}
+@media (max-width:640px){.qsbox{flex-direction:column}.qsart{flex-basis:auto;width:150px}}
+.trhead .chip{cursor:pointer}
+.trhead .chip.on{background:#fff;color:#000;border-color:#fff;opacity:1}
+.trhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.trhead h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.trhead h2 span{opacity:.55}
+.trlive{display:inline-flex;align-items:center;gap:7px;font-size:12px;opacity:.7}
+.trlive i{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:trPulse 2s infinite}
+@keyframes trPulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+.trow{display:flex;gap:16px;overflow-x:auto;padding:16px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.trow .card{flex:0 0 148px;scroll-snap-align:start;animation:trIn .45s ease both}
+.trow .card:nth-child(n){animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes trIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.trow .rank{position:absolute;left:8px;top:8px;z-index:2;font:700 12px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.72);
+  color:#fff;padding:5px 7px;border-radius:7px;backdrop-filter:blur(4px)}
+.trow .ply{position:absolute;right:8px;top:8px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
+.trow .tskel{flex:0 0 148px;height:240px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));
+  background-size:200% 100%;animation:trSk 1.2s linear infinite}
+@keyframes trSk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.trow .card,.trlive i,.trow .tskel{animation:none}}
 .card{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;aspect-ratio:3/4;background:var(--panel2);border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
 .card img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .card:hover{transform:translateY(-4px);box-shadow:0 20px 40px -15px color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -908,6 +952,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
   <aside>
     <div class="brand"><div class="logo"><svg viewBox="250 250 524 524" aria-hidden="true" style="width:72%;height:72%"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="square" stroke-miterlimit="10"><line x1="318" y1="282" x2="318" y2="742"/><line x1="706" y1="282" x2="706" y2="742"/><polyline points="318,512 512,318 706,512" stroke-linecap="butt"/><polyline points="318,512 512,706 706,512" stroke-linecap="butt"/></g><text x="512" y="512" dy=".35em" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="210" fill="#fff">S</text></svg></div><div>kosaksi<span style="color:var(--accent)">.co</span><small>Live activity for Discord</small></div></div>
     <button class="nav on" data-page="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>My Games</span></button>
+    <button class="nav" data-page="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trending</span></button>
     <button class="nav" data-page="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Discover</span></button>
     <button class="nav" data-page="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Customize</span></button>
     <button class="nav" data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span>Stats</span></button>
@@ -919,6 +964,27 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 
   <main>
     <!-- DISCOVER -->
+    <section class="page" id="p-catalog">
+      <div class="trhead" style="margin-bottom:6px"><h1 style="margin:0">Trending <span>games</span></h1>
+        <span class="trlive"><i></i><b id="catWhen">Live from Steam</b></span></div>
+      <p class="sub">What everyone's playing right now. Pick any game and go live with it in one click.</p>
+      <div class="catbar"><div class="chips" id="catTabs" style="margin:0"></div>
+        <input id="catQ" type="search" placeholder="Search any game…" autocomplete="off" spellcheck="false"></div>
+      <div class="grid catgrid" id="catGrid"></div>
+      <div id="catMore" class="catmore"></div>
+    </section>
+
+    <!-- quick sheet: a game from the catalog, ready to go live -->
+    <div class="qs" id="qs" aria-hidden="true"><div class="qsbox" role="dialog" aria-modal="true" aria-labelledby="qsName">
+      <button class="x" id="qsX" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="qsart" id="qsArt"></div>
+      <div class="qsbody"><div class="hint" id="qsMeta"></div><h2 id="qsName"></h2>
+        <div class="qsbtns"><button class="btn primary" id="qsLive" type="button">Go live now</button>
+          <button class="btn" id="qsAdd" type="button">☆ Add to My Games</button>
+          <button class="btn" id="qsEdit" type="button">✎ Customize first</button></div>
+        <div class="hint" id="qsNote">Shows on your Discord profile with its poster and a timer. You can change the look any time.</div></div>
+    </div></div>
+
     <section class="page" id="p-discover">
       <h1>What are you <span>playing?</span></h1>
       <p class="sub">Search any game on any platform: PC, PlayStation, Xbox, Nintendo, mobile. Pick one, style it, and go live on your Discord profile.</p>
@@ -1013,6 +1079,11 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <p class="sub" style="margin-bottom:0" id="libSub">Link a game's .exe once. Every time you open it, it shows on your Discord profile with its poster and timer.</p></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="addCustom" style="padding:14px 18px;font-size:15px">✎ Add custom game</button>
         <button class="btn primary" id="addExe" style="padding:14px 22px;font-size:15px">＋ Add game (.exe)</button></div>
+      </div>
+      <div class="trend" id="trend" style="display:none">
+        <div class="trhead"><h2>Trending <span>now</span></h2><span class="trlive"><i></i><b id="trWhen">Live from Steam</b></span>
+          <button class="btn sm" id="trAll" type="button" style="margin-left:auto">Browse all games →</button></div>
+        <div class="trow" id="trRow"></div>
       </div>
       <div id="mismatch" class="banner" style="display:none;margin-top:18px"><span id="mismatchTxt"></span><button class="btn sm" id="mismatchBtn">Switch account</button></div>
       <div class="libbar" id="libBar"></div>
@@ -1557,12 +1628,13 @@ if(!store("themeV2")){ if(!store("theme") || store("theme")==="Vice City") store
 applyTheme(store("theme")||"kosaksi");
 
 /* ---------- nav ---------- */
-function go(p){if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library")renderLib()}
+function go(p){if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
 $$(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
 
 /* ---------- state polling ---------- */
 async function refresh(){
   try{ S = await api("/api/state"); }catch(e){ return; }
+  if(S.account && !TR.data && !TR.loading && $("#p-library").classList.contains("on")){ TR.loading=true; loadTrending().finally(()=>TR.loading=false); }
   const live = !!S.current, err = S.error;
   $("#dot").className = "dot " + (err ? "bad" : (S.connected ? "ok" : ""));
   $("#connTxt").textContent = err ? "Problem" : S.connected ? "Connected" : "Ready";
@@ -1618,6 +1690,107 @@ function cardHTML(g,i,lib){
     <div class="meta"><b>${esc(g.name)}</b><small>${esc([lib&&g.exe?"⚡ "+g.exe:"",g.year,g.genres].filter(Boolean).join(" · "))}</small>${lib?"":platChips(g)}</div></div>`;
 }
 $("#results").onclick = e => { const c=e.target.closest(".card"); if(c) pick(results[+c.dataset.i]); };
+
+/* ---------- Trending: a live catalog from Steam's charts and store lists ---------- */
+const TR={data:null, at:0};                        // the main screen's preview row
+const CAT={list:"live", next:0, games:[], more:true, busy:false, lists:[], q:"", qres:null};
+function fmtPlayers(n){ return n>=1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,"")+"M" : n>=1e3 ? Math.round(n/1e3)+"k" : String(n); }
+function catCard(g,i,list){
+  return cardHTML(g,i).replace('<div class="card ',`<div style="--i:${i%20}" data-list="${list||""}" class="card `)
+    .replace('<span class="src">'+esc(g.source||"")+'</span>', (g.rank?`<span class="rank">#${g.rank}</span>`:"")
+      +(g.players?`<span class="ply">● ${fmtPlayers(g.players)} at peak today</span>`:""));
+}
+function whenTxt(t){ return "Live from Steam · updated "+new Date((t||0)*1000).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+/* main screen: the top of "Most played", with a way into the full catalog */
+function trRender(){
+  const games=(TR.data&&TR.data.games)||[];
+  if(!games.length){ $("#trend").style.display="none"; return; }
+  $("#trend").style.display=""; $("#trWhen").textContent=whenTxt(TR.data.updated);
+  $("#trRow").innerHTML=games.slice(0,20).map((g,i)=>catCard(g,i,"tr")).join("");
+}
+async function loadTrending(force){
+  if(!force && TR.data && Date.now()-TR.at < 30*60*1000) return trRender();
+  if(!TR.data){ $("#trend").style.display=""; $("#trRow").innerHTML=Array.from({length:7},()=>'<div class="tskel"></div>').join(""); }
+  try{ TR.data=await api("/api/catalog?list=live&start=0"); TR.at=Date.now(); }catch(e){ if(!TR.data){ $("#trend").style.display="none"; return; } }
+  trRender();
+}
+$("#trAll").onclick=()=>go("catalog");
+$("#trRow").onclick=e=>{ const c=e.target.closest(".card"); if(c) quickSheet(TR.data.games[+c.dataset.i]); };
+/* the catalog page: lists as tabs, search, and more games as you scroll */
+function catTabs(){
+  $("#catTabs").innerHTML=(CAT.lists.length?CAT.lists:[{id:"live",title:"Most played"}]).map(l=>
+    `<span class="chip ${l.id===CAT.list&&!CAT.q?"on":""}" data-l="${esc(l.id)}">${esc(l.title)}</span>`).join("");
+}
+function catRender(){
+  catTabs();
+  const games=CAT.q ? (CAT.qres||[]) : CAT.games;
+  $("#catGrid").innerHTML=games.map((g,i)=>catCard(g,i,"cat")).join("");
+  $("#catMore").innerHTML = CAT.busy ? '<span class="spin"></span>'
+    : CAT.q ? (CAT.qres&&!CAT.qres.length?`<div class="empty">No game called “${esc(CAT.q)}” found.</div>`:"")
+    : CAT.more ? '<button class="btn sm" id="catMoreBtn" type="button">Show more</button>'
+    : (games.length?'<span class="hint">That\'s the whole list.</span>':'<div class="empty">Steam didn\'t answer just now. Try again in a moment.</div>');
+}
+async function catLoad(reset){
+  if(CAT.busy) return;
+  if(reset){ CAT.games=[]; CAT.more=true; CAT.next=0; }
+  if(!CAT.more) return;
+  CAT.busy=true; catRender();
+  try{
+    const j=await api(`/api/catalog?list=${encodeURIComponent(CAT.list)}&start=${CAT.next}`);
+    if(j.list!==CAT.list) return;
+    CAT.lists=j.lists||CAT.lists; $("#catWhen").textContent=whenTxt(j.updated);
+    const seen=new Set(CAT.games.map(g=>g.uid));
+    CAT.games=CAT.games.concat((j.games||[]).filter(g=>!seen.has(g.uid))); CAT.next=j.next||CAT.next+50; CAT.more=!!j.more;
+  }catch(e){ CAT.more=false; toast("Couldn't load the catalog: "+e.message,true); }
+  finally{ CAT.busy=false; catRender(); catKeepFilling(); }
+}
+/* keep loading while the end of the list is on screen (the scroll watcher only fires when that changes) */
+function catKeepFilling(){
+  if(!CAT.more || CAT.q || !$("#p-catalog").classList.contains("on")) return;
+  const r=$("#catMore").getBoundingClientRect();
+  if(r.top < window.innerHeight + 600) setTimeout(()=>catLoad(), 60);
+}
+$("#catTabs").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return;
+  CAT.list=c.dataset.l; CAT.q=""; $("#catQ").value=""; catLoad(true); };
+let catQT=null, catQSeq=0;
+$("#catQ").oninput=()=>{ clearTimeout(catQT); catQT=setTimeout(async()=>{
+  const q=$("#catQ").value.trim(), my=++catQSeq; CAT.q=q.length>=2?q:"";
+  if(!CAT.q){ CAT.qres=null; return catRender(); }
+  CAT.busy=true; catRender();
+  try{ const j=await api("/api/search?q="+encodeURIComponent(q)); if(my===catQSeq) CAT.qres=j.results||[]; }
+  catch(e){ if(my===catQSeq) CAT.qres=[]; }
+  finally{ if(my===catQSeq){ CAT.busy=false; catRender(); } } }, 320); };
+$("#catGrid").onclick=e=>{ const c=e.target.closest(".card"); if(!c) return;
+  const g=(CAT.q?CAT.qres:CAT.games)[+c.dataset.i]; if(g) quickSheet(g); };
+$("#catMore").onclick=e=>{ if(e.target.id==="catMoreBtn") catLoad(); };
+const catObs=("IntersectionObserver" in window) ? new IntersectionObserver(es=>{
+  if(es.some(x=>x.isIntersecting) && $("#p-catalog").classList.contains("on") && !CAT.q) catLoad(); }, {rootMargin:"600px"}) : null;
+if(catObs) catObs.observe($("#catMore"));
+function catOpen(){ if(!CAT.games.length) catLoad(true); else catRender(); }
+/* quick sheet: one click to go live, or add, or customize first */
+let QS=null;
+function quickSheet(g){
+  QS={style:"poster",timer:"elapsed",keep_timer:true,buttons:g.steam_id?[{label:"Get on Steam",url:"https://store.steampowered.com/app/"+g.steam_id}]:[],...g};
+  const pics=[g.poster,g.header,g.capsule].filter(Boolean);
+  $("#qsArt").style.backgroundImage=pics.map(u=>`url("${u.replace(/"/g,"%22")}")`).join(",");
+  $("#qsName").textContent=g.name;
+  $("#qsMeta").textContent=[g.rank?"#"+g.rank+" on Steam":"", g.players?fmtPlayers(g.players)+" at peak today":"", g.year, g.source].filter(Boolean).join(" · ");
+  const inLib=(S.library||[]).some(x=>x.uid===g.uid);
+  $("#qsAdd").textContent=inLib?"✓ In My Games":"☆ Add to My Games"; $("#qsAdd").disabled=inLib;
+  $("#qs").classList.add("on"); $("#qs").setAttribute("aria-hidden","false"); $("#qsLive").focus();
+}
+function qsClose(){ $("#qs").classList.remove("on"); $("#qs").setAttribute("aria-hidden","true"); }
+$("#qsX").onclick=qsClose;
+$("#qs").onclick=e=>{ if(e.target.id==="qs") qsClose(); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("#qs").classList.contains("on")) qsClose(); });
+$("#qsLive").onclick=async()=>{ if(!QS) return; const b=$("#qsLive"), t=b.textContent; b.innerHTML='<span class="spin"></span>';
+  try{ await api("/api/start",{game:QS}); toast("You're live on Discord with "+QS.name+"."); qsClose(); refresh(); }
+  catch(e){ toast(e.message,true); } finally{ b.textContent=t; } };
+$("#qsAdd").onclick=async()=>{ if(!QS) return;
+  try{ const j=await api("/api/library",{game:QS}); S.library=j.library; $("#qsAdd").textContent="✓ In My Games"; $("#qsAdd").disabled=true;
+    toast("Added "+QS.name+" to My Games."); }catch(e){ toast(e.message,true); } };
+$("#qsEdit").onclick=()=>{ if(!QS) return; const g=QS; qsClose(); pick(g); };
+setInterval(()=>{ if(S&&S.account){ loadTrending(true); if($("#p-catalog").classList.contains("on")&&!CAT.q) { CAT.games=[]; catLoad(true); } } }, 30*60*1000);
 
 async function pick(g, fromLib){
   selFromLive = false;

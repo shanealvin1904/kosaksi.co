@@ -80,7 +80,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.6.2"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.7.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -1267,6 +1267,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"results": [], "errors": []})
             results, errors = games_db.search(term, manager.cfg.get("rawg_key", ""))
             self._json({"results": results, "errors": errors})
+        elif u.path == "/api/catalog":
+            try:
+                start = int((q.get("start") or ["0"])[0])
+            except ValueError:
+                start = 0
+            page = games_db.catalog((q.get("list") or ["live"])[0], start)
+            self._json(dict(page, lists=games_db.catalog_lists()))
         elif u.path == "/api/steam_details":
             try:
                 self._json(games_db.steam_details((q.get("id") or ["0"])[0]))
