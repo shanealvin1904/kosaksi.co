@@ -2717,9 +2717,9 @@ function renderLib(){
   const lib=all.map((g,i)=>[g,i]).filter(([g])=>libFilter==="all"||isCustom(g));
   $("#libGrid").innerHTML = all.length ? `<div class="grid">${lib.map(([g,i])=>cardHTML(g,i,true)).join("")}</div>` : `<div class="empty" style="padding:70px 30px"><div style="font-size:42px;margin-bottom:10px">🎮</div><b style="color:var(--text);font-size:16px">No games linked yet</b><br>Press <b>Add game</b> and choose the ${S.platform==="mac"?"game's .app":"program (.exe) you start your game with"}.</div>`;
   $$("#libGrid .card").forEach(c=>{
-    const g=all[+c.dataset.i];
+    const g=all[+c.dataset.i], cur=()=>(S.library||[]).find(x=>x.uid===g.uid)||g;   // the 3-second refresh swaps S.library without redrawing
     const d=document.createElement("button"); d.className="dots"; d.textContent="•••"; d.title="More"; d.setAttribute("aria-label","More options for "+g.name);
-    d.onclick=ev=>{ ev.stopPropagation(); openMenu(d,g); };
+    d.onclick=ev=>{ ev.stopPropagation(); openMenu(d,cur()); };
     c.appendChild(d);
     if(isCustom(g)){ const b=document.createElement("span"); b.className="cust"; b.textContent="✦"; b.title="You customized this game's "+[g.custom_image&&"poster",g.backdrop&&"backdrop"].filter(Boolean).join(" and "); c.appendChild(b); }
     const live = S.current && S.current.uid===g.uid, gl=document.createElement("button");
@@ -2727,10 +2727,10 @@ function renderLib(){
     gl.title = live ? "Take it off your Discord profile" : "Show it on Discord now, even if the game isn't open";
     gl.onclick=async ev=>{ ev.stopPropagation();
       try{ if(live){ await api("/api/stop",{}); toast("Taken off your profile."); }
-           else { await api("/api/start",{game:{style:"poster",timer:"elapsed",keep_timer:true,buttons:[],...g}}); toast("You're live on Discord with "+g.name+"."); } }
+           else { const fg=cur(); await api("/api/start",{game:{style:"poster",timer:"elapsed",keep_timer:true,buttons:[],...fg}}); toast("You're live on Discord with "+fg.name+"."); } }
       catch(e){ toast(e.message,true); } refresh(); };
     c.appendChild(gl);
-    c.onclick=()=>pick(g,true);
+    c.onclick=()=>pick(cur(),true);
   });
 }
 $("#libBar").onclick=e=>{ const c=e.target.closest(".chip"); if(c){ libFilter=c.dataset.f; renderLib(); } };
