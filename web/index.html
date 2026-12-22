@@ -2059,7 +2059,7 @@ async function yearCard(){
     x.font=`500 30px ${F}`; x.globalAlpha=.75;
     x.fillText(YR.dna ? "Character DNA: "+YR.dna.name : "Longest session: "+hrs(YR.longest.secs)+" of "+YR.longest.name, 80, 1262);
     x.globalAlpha=.45; x.font=`500 24px ${F}`; x.fillText("kosaksi.co", 80, 1300); x.globalAlpha=1;
-    const j=await api("/api/save_image",{name:`kosaksi.co ${YR.year} in games`, png:c.toDataURL("image/png")});
+    const j=await api("/api/save_image",{year:YR.year, png:c.toDataURL("image/png")});
     toast("Saved to your Downloads folder.");
     b.textContent="Saved ✓"; setTimeout(()=>b.textContent=t,2500); return j;
   }catch(e){ toast("Couldn't make the card: "+e.message,true); b.textContent=t; }

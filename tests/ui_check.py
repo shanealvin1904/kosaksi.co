@@ -316,7 +316,7 @@ with sync_playwright() as pw:
     if shots:
         pg.screenshot(path=os.path.join(shots, "4c-year.png"))
     _saved = []
-    with mock.patch.object(app, "save_share_image", lambda n, p: _saved.append((n, p)) or "/tmp/card.png"):
+    with mock.patch.object(app, "save_share_image", lambda y, p: _saved.append((y, p)) or "/tmp/card.png"):
         pg.click("#yrSave")
         check("Save my card makes a picture", wait(lambda: bool(_saved), 8) and _saved[0][1].startswith("data:image/png;base64,")
               and len(_saved[0][1]) > 20000, _saved[:1] and len(_saved[0][1]))

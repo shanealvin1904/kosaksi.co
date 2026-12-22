@@ -3595,11 +3595,13 @@ class TestYearInReview(unittest.TestCase):
         home = tempfile.mkdtemp()
         os.makedirs(os.path.join(home, "Downloads"))
         with mock.patch.object(app.os.path, "expanduser", lambda p: p.replace("~", home)):
-            p1 = app.save_share_image("kosaksi.co 2026 in games", "data:image/png;base64," + png)
-            p2 = app.save_share_image("../../evil/name", png)
+            p1 = app.save_share_image(2026, "data:image/png;base64," + png)
+            p2 = app.save_share_image("2026", png)
+            for bad in ("../../evil", 1999, None):
+                with self.assertRaises(ValueError):
+                    app.save_share_image(bad, png)
             with self.assertRaises(ValueError):
-                app.save_share_image("x", base64.b64encode(b"not a png").decode())
+                app.save_share_image(2026, base64.b64encode(b"not a png").decode())
         self.assertEqual(os.path.dirname(p1), os.path.join(home, "Downloads"))
         self.assertTrue(p1.endswith("kosaksi.co 2026 in games.png"))
-        self.assertEqual(os.path.dirname(p2), os.path.join(home, "Downloads"))   # can't escape the folder
-        self.assertNotIn("..", os.path.basename(p2).replace("..png", ""))
+        self.assertTrue(p2.endswith("kosaksi.co 2026 in games (2).png"))        # never overwrites

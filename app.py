@@ -308,11 +308,16 @@ def party_of(g):
     return [max(1, min(size or 1, cap)), cap]
 
 
-def save_share_image(name, png_b64):
-    """Save a shareable picture (a PNG made in the app) to the Downloads folder; returns where it went."""
-    import base64
-    import binascii
-    name = re.sub(r"[^A-Za-z0-9 ._-]", "", name).strip(" .") or "kosaksi.co"
+def save_share_image(year, png_b64):
+    """Save the Year in review card (a PNG made in the app) to the Downloads folder; returns where it went.
+    The file name is made here from the year alone: nothing the page sends ends up in a path."""
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        raise ValueError("That picture couldn't be saved.")
+    if not 2000 <= year <= 2100:
+        raise ValueError("That picture couldn't be saved.")
+    name = "kosaksi.co %d in games" % year
     try:
         data = base64.b64decode(png_b64.split(",", 1)[-1], validate=True)
     except (binascii.Error, ValueError):
@@ -322,7 +327,7 @@ def save_share_image(name, png_b64):
     folder = os.path.join(os.path.expanduser("~"), "Downloads")
     if not os.path.isdir(folder):
         folder = os.path.expanduser("~")
-    base, n = os.path.join(folder, name[:60]), 1
+    base, n = os.path.join(folder, name), 1
     path = base + ".png"
     while os.path.exists(path):
         n += 1
@@ -1593,7 +1598,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)}, 400)
         elif path == "/api/save_image":
             try:
-                where = save_share_image(str(data.get("name") or ""), str(data.get("png") or ""))
+                where = save_share_image(data.get("year"), str(data.get("png") or ""))
                 self._json({"ok": True, "path": where})
             except ValueError as e:
                 self._json({"ok": False, "error": str(e)}, 400)
