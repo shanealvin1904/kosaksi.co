@@ -3,6 +3,17 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.8.0
+- **Set your status while you play.** Pick a line like "Ranked grind" or write your own, and show your party size,
+  right from the live card. It updates on Discord straight away and the timer keeps running.
+- **Hide from Discord.** One button (or the tray menu) takes your card off your profile without stopping the timer.
+  Press it again to come back.
+- **Pauses when you're away.** Step away from the computer and your card pauses after the time you choose in
+  Settings, then comes back as soon as you're back.
+- **Never show automatically.** Mark a game in Customize and kosaksi.co won't put it on your profile by itself.
+- **Your year in games.** A new "in review" page with your total time, top games, best day and month, streak and
+  character, plus a card you can save as a picture to share.
+
 ## 1.7.0
 - **Trending games.** A live catalog straight from Steam: Most played, Top sellers, New & trending, Coming soon,
   Deals and Free to play. Hundreds of games, more as you scroll, and a search for any game.
