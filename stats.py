@@ -92,3 +92,38 @@ def playtime(sessions, library=(), now=None, local=time.localtime):
         "when": [{"name": n, "secs": int(slots[n])} for n, _, _ in TIMES],
         "since": int(min(s["start"] for s in sessions)),
     }
+
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def year_review(sessions, library=(), year=None, now=None, local=time.localtime):
+    """Your year in games: totals, top games, longest session, busiest day and month, favourite time to play.
+    Only sessions that started in that year count."""
+    now = time.time() if now is None else now
+    year = int(year or local(now).tm_year)
+    mine = [s for s in sessions if local(s["start"]).tm_year == year]
+    if not mine:
+        return {"empty": True, "year": year}
+    base = playtime(mine, library, now=now, local=local)
+    days, months = {}, [0] * 12
+    for s in mine:
+        for d, secs in _split_by_day(s, local).items():
+            if local(d).tm_year == year:
+                days[d] = days.get(d, 0) + secs
+                months[local(d).tm_mon - 1] += secs
+    best_day = max(days.items(), key=lambda kv: kv[1])
+    best_month = max(range(12), key=lambda i: months[i])
+    fav = max(base["when"], key=lambda w: w["secs"])
+    return {
+        "empty": False, "year": year,
+        "total": base["total"], "sessions": base["sessions"], "games_count": len(base["games"]),
+        "days_played": sum(1 for v in days.values() if v >= 60),
+        "top": base["games"][:5],
+        "longest": base["longest"],
+        "best_day": {"day": int(best_day[0]), "secs": int(best_day[1])},
+        "best_month": {"name": MONTHS[best_month], "secs": int(months[best_month])},
+        "months": [{"name": MONTHS[i], "secs": int(months[i])} for i in range(12)],
+        "streak": base["streak"]["best"],
+        "favourite_time": fav["name"],
+    }

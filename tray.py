@@ -7,6 +7,11 @@ import os
 import sys
 
 
+# Set by the app: TOGGLE_HIDDEN() hides or shows the card on Discord, IS_HIDDEN() says which it is now.
+TOGGLE_HIDDEN = None
+IS_HIDDEN = None
+
+
 def available():
     try:
         import pystray  # noqa: F401
@@ -33,6 +38,8 @@ def build(res_dir, open_window, quit_app, status):
     menu = pystray.Menu(
         pystray.MenuItem("Open kosaksi.co", lambda icon, item: open_window(), default=True),
         pystray.MenuItem(lambda item: status(), None, enabled=False),
+        pystray.MenuItem("Hide from Discord", lambda icon, item: TOGGLE_HIDDEN and TOGGLE_HIDDEN(),
+                         checked=lambda item: bool(IS_HIDDEN and IS_HIDDEN()), visible=lambda item: TOGGLE_HIDDEN is not None),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit kosaksi.co", lambda icon, item: (icon.stop(), quit_app())),
     )
