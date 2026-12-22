@@ -2442,8 +2442,12 @@ class TestTrayIcon(unittest.TestCase):
         self.assertEqual(self.started, [])
 
     def test_status_line(self):
-        with mock.patch.object(app, "manager", mock.Mock(game={"name": "BGMI"})):
+        with mock.patch.object(app, "manager", mock.Mock(game={"name": "BGMI"}, hidden=False, away_paused=False)):
             self.assertEqual(app.tray_status(), "On your profile: BGMI")
+        with mock.patch.object(app, "manager", mock.Mock(game={"name": "BGMI"}, hidden=True, away_paused=False)):
+            self.assertEqual(app.tray_status(), "Hidden from Discord: BGMI")
+        with mock.patch.object(app, "manager", mock.Mock(game={"name": "BGMI"}, hidden=False, away_paused=True)):
+            self.assertEqual(app.tray_status(), "Paused while you're away: BGMI")
         with mock.patch.object(app, "manager", mock.Mock(game=None)):
             self.assertEqual(app.tray_status(), "Ready. Waiting for a game")
 
@@ -3472,3 +3476,132 @@ class TestBuiltInCommunityPosters(unittest.TestCase):
                 if f.endswith((".py", ".html", ".yml", ".md")) and f != "_bundled.py":
                     with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
                         self.assertIsNone(key_like.search(fh.read()), f)
+
+
+# ----------------------------------------------------------------- December features
+class TestStatusAndParty(Base):
+    def test_party_size_shows_after_the_status(self):
+        self.m.start(self.game(status="Ranked", party_size=2, party_max=4))
+        a = self.discord.activity
+        self.assertEqual((a["state"], a["party"]["size"]), ("Ranked", [2, 4]))
+        self.assertTrue(a["party"]["id"].startswith("kosaksi-"))
+
+    def test_party_without_a_status_still_reads_well(self):
+        self.m.start(self.game(party_size=1, party_max=3))
+        self.assertEqual(self.discord.activity["state"], "Playing with friends")
+
+    def test_no_party_by_default_and_odd_sizes_are_tidied(self):
+        self.m.start(self.game())
+        self.assertNotIn("party", self.discord.activity)
+        self.assertEqual(app.party_of({"party_size": 9, "party_max": 4}), [4, 4])
+        self.assertEqual(app.party_of({"party_size": 0, "party_max": 500}), [1, 99])
+        self.assertIsNone(app.party_of({"party_size": "x", "party_max": 4}))
+        self.assertIsNone(app.party_of({"party_max": 1}))
+
+    def test_changing_it_while_live_updates_the_card_and_the_saved_game(self):
+        g = self.game()
+        self.m.cfg["library"] = [dict(g)]
+        self.m.start(g)
+        started = self.m.started_at
+        self.m.set_live(status="Grinding", party_max=4, party_size=3)
+        a = self.discord.activity
+        self.assertEqual((a["state"], a["party"]["size"]), ("Grinding", [3, 4]))
+        self.assertEqual(self.m.started_at, started)                          # the timer keeps going
+        self.assertEqual(self.m.cfg["library"][0]["status"], "Grinding")      # remembered for next time
+        self.m.set_live(status="x" * 200)
+        self.assertEqual(len(self.m.game["status"]), 64)
+
+    def test_nothing_live_says_so(self):
+        with self.assertRaises(KeyError):
+            self.m.set_live(status="Ranked")
+
+
+class TestAwayAndPrivacy(Base):
+    def test_hide_keeps_the_session_and_shows_again(self):
+        self.m.start(self.game())
+        started = self.m.started_at
+        self.m.set_hidden(True)
+        self.assertIsNone(self.discord.activity)
+        self.m._push()                                                      # the keep-alive must not bring it back
+        self.assertIsNone(self.discord.activity)
+        self.assertEqual(self.m.started_at, started)
+        self.m.set_hidden(False)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+
+    def test_away_pauses_a_hand_started_game_and_resumes(self):
+        self.m.cfg["away_minutes"] = 10
+        self.m.start(self.game())
+        self.m.check_away(9 * 60)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")    # not yet
+        self.m.check_away(10 * 60 + 1)
+        self.assertTrue(self.m.away_paused)
+        self.assertIsNone(self.discord.activity)
+        self.m.check_away(2)                                                 # back at the keyboard
+        self.assertFalse(self.m.away_paused)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+
+    def test_away_leaves_detected_games_alone_and_is_off_by_default(self):
+        self.m.start(self.game())
+        self.m.check_away(99999)
+        self.assertFalse(self.m.away_paused)                                 # setting off
+        self.m.cfg["away_minutes"] = 5
+        self.m.start(self.game(), auto=True)
+        self.m.check_away(99999)
+        self.assertFalse(self.m.away_paused)                                 # a controller doesn't count as input
+        self.m.check_away(None)
+        self.assertFalse(self.m.away_paused)                                 # can't tell: never pause
+
+    def test_never_show_automatically(self):
+        self.m.cfg["auto_detect"] = True
+        self.m.cfg["library"] = [self.game(never_auto=True)]
+        with mock.patch.object(app, "running_processes", return_value={"gta6.exe"}):
+            self.m._auto_detect()
+        self.assertIsNone(self.m.game)
+        self.m.cfg["library"] = [self.game()]
+        with mock.patch.object(app, "running_processes", return_value={"gta6.exe"}):
+            self.m._auto_detect()
+        self.assertEqual(self.m.game["name"], "Grand Theft Auto VI")
+
+    def test_idle_time_is_a_number_or_unknown(self):
+        v = app.idle_seconds()
+        self.assertTrue(v is None or v >= 0)
+
+
+class TestYearInReview(unittest.TestCase):
+    def test_a_year_of_play(self):
+        T = lambda y, mo, d, h: time.mktime((y, mo, d, h, 0, 0, 0, 0, -1))
+        sessions = [
+            {"uid": "a", "name": "Elden Ring", "start": T(2026, 3, 1, 20), "secs": 3 * 3600},
+            {"uid": "a", "name": "Elden Ring", "start": T(2026, 3, 2, 21), "secs": 2 * 3600},
+            {"uid": "b", "name": "Hades", "start": T(2026, 7, 9, 14), "secs": 3600},
+            {"uid": "c", "name": "Old Game", "start": T(2025, 12, 30, 10), "secs": 9 * 3600},   # last year
+        ]
+        lib = [{"uid": "a", "name": "Elden Ring", "poster": "https://x/er.jpg"}]
+        r = stats.year_review(sessions, lib, 2026, now=T(2026, 12, 20, 12))
+        self.assertFalse(r["empty"])
+        self.assertEqual((r["total"], r["sessions"], r["games_count"]), (6 * 3600, 3, 2))
+        self.assertEqual([g["name"] for g in r["top"]], ["Elden Ring", "Hades"])
+        self.assertEqual(r["top"][0]["poster"], "https://x/er.jpg")
+        self.assertEqual(r["best_month"]["name"], "Mar")
+        self.assertEqual(r["months"][6]["secs"], 3600)
+        self.assertEqual((r["longest"]["name"], r["longest"]["secs"]), ("Elden Ring", 3 * 3600))
+        self.assertEqual(r["streak"], 2)
+        self.assertEqual(r["favourite_time"], "Evening")
+        self.assertTrue(stats.year_review(sessions, lib, 2024)["empty"])
+
+    def test_share_card_is_saved_safely(self):
+        import base64
+        png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 30).decode()
+        home = tempfile.mkdtemp()
+        os.makedirs(os.path.join(home, "Downloads"))
+        with mock.patch.object(app.os.path, "expanduser", lambda p: p.replace("~", home)):
+            p1 = app.save_share_image(2026, "data:image/png;base64," + png)
+            p2 = app.save_share_image("2026", png)
+            for bad in ("../../evil", 1999, None):
+                with self.assertRaises(ValueError):
+                    app.save_share_image(bad, png)
+            with self.assertRaises(ValueError):
+                app.save_share_image(2026, base64.b64encode(b"not a png").decode())
+        self.assertEqual(os.path.dirname(p1), os.path.join(home, "Downloads"))
+        self.assertTrue(p1.endswith("kosaksi.co 2026 in games.png"))
+        self.assertTrue(p2.endswith("kosaksi.co 2026 in games (2).png"))        # never overwrites

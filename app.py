@@ -80,7 +80,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.7.0"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.8.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -268,6 +268,73 @@ def mac_app_info(path):
     stem = os.path.splitext(os.path.basename(path.rstrip("/")))[0]
     return {"exec": info.get("CFBundleExecutable") or stem,
             "name": info.get("CFBundleDisplayName") or info.get("CFBundleName") or stem}
+
+
+def idle_seconds():
+    """Seconds since the last keyboard or mouse input on this computer, or None if it can't be told.
+    (A game controller doesn't count, which is why only games started by hand pause when you're away.)"""
+    try:
+        import ctypes
+        if IS_WIN:
+            class LASTINPUTINFO(ctypes.Structure):
+                _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+            li = LASTINPUTINFO()
+            li.cbSize = ctypes.sizeof(li)
+            if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(li)):
+                return None
+            return ((ctypes.windll.kernel32.GetTickCount() - li.dwTime) & 0xFFFFFFFF) / 1000.0
+        if IS_MAC:
+            cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+            f = cg.CGEventSourceSecondsSinceLastEventType
+            f.restype, f.argtypes = ctypes.c_double, [ctypes.c_int32, ctypes.c_uint32]
+            return float(f(1, 0xFFFFFFFF))       # combined session state, any input event
+    except Exception:
+        return None
+    return None
+
+
+AWAY_CHOICES = (0, 5, 10, 15, 30, 60)    # minutes; 0 = never pause
+
+
+def party_of(g):
+    """[in the party, party size] for the card, or None. A size of 2 to 99; you count as one."""
+    try:
+        size, cap = int(g.get("party_size") or 0), int(g.get("party_max") or 0)
+    except (TypeError, ValueError):
+        return None
+    if cap < 2:
+        return None
+    cap = min(cap, 99)
+    return [max(1, min(size or 1, cap)), cap]
+
+
+def save_share_image(year, png_b64):
+    """Save the Year in review card (a PNG made in the app) to the Downloads folder; returns where it went.
+    The file name is made here from the year alone: nothing the page sends ends up in a path."""
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        raise ValueError("That picture couldn't be saved.")
+    if not 2000 <= year <= 2100:
+        raise ValueError("That picture couldn't be saved.")
+    name = "kosaksi.co %d in games" % year
+    try:
+        data = base64.b64decode(png_b64.split(",", 1)[-1], validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("That picture couldn't be saved.")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > 15 * 1024 * 1024:
+        raise ValueError("That picture couldn't be saved.")
+    folder = os.path.join(os.path.expanduser("~"), "Downloads")
+    if not os.path.isdir(folder):
+        folder = os.path.expanduser("~")
+    base, n = os.path.join(folder, name), 1
+    path = base + ".png"
+    while os.path.exists(path):
+        n += 1
+        path = "%s (%d).png" % (base, n)
+    with open(path, "wb") as f:
+        f.write(data)
+    return path
 
 
 def _tidy(name):
@@ -511,6 +578,8 @@ class PresenceManager:
         self.started_by_auto = False
         self.manual_since = None      # when a hand-started session was last confirmed
         self.compat_until = 0         # while set, send the classic card: this Discord rejected the newer fields
+        self.hidden = False           # "Hide from Discord": the session goes on, the card is off your profile
+        self.away_paused = False      # paused because you've been away from the computer for a while
         self._auth = None
         self.auth_error = ""
         self.last_push = 0
@@ -539,6 +608,10 @@ class PresenceManager:
         """Send the card to Discord.
         - If the connection dropped (Discord was restarted), reconnect and try once more.
         - If Discord refuses one of the newer optional fields, send the classic card instead."""
+        if self.hidden or self.away_paused:
+            if self.ipc and self.ipc.connected:
+                self.ipc.clear_activity()
+            return
         activity = self._compat(activity)
         for attempt in (1, 2):
             ipc = self._client(client_id)           # raises a friendly error if Discord isn't open
@@ -874,6 +947,10 @@ class PresenceManager:
             "state": _clip(g.get("status")), # optional extra line; empty = clean card like the screenshot
             "instance": False,
         }
+        party = party_of(g)
+        if party:                            # "Ranked (2 of 4)": Discord shows the party size after the extra line
+            act["party"] = {"id": "kosaksi-" + str(g.get("uid") or g.get("name") or "game")[:100], "size": party}
+            act["state"] = act["state"] or "Playing with friends"
         if g.get("timer", "elapsed") != "off":
             ts = {"start": int(self.started_at)}
             if g.get("timer") == "session" and g.get("session_minutes"):
@@ -947,6 +1024,51 @@ class PresenceManager:
             if self.ipc:
                 self.ipc.clear_activity()
 
+    def set_hidden(self, hidden):
+        """Hide the card from Discord (or show it again) without ending the session or its timer."""
+        with self.lock:
+            self.hidden = bool(hidden)
+            if self.hidden:
+                if self.ipc and self.ipc.connected:
+                    self.ipc.clear_activity()
+            elif self.game:
+                self._push()
+
+    def set_live(self, status=None, party_size=None, party_max=None):
+        """Change the extra line and party size of what's live now (and of its saved game), straight away."""
+        with self.lock:
+            if not self.game:
+                raise KeyError("Nothing is live right now.")
+            changes = {}
+            if status is not None:
+                changes["status"] = str(status).strip()[:64]
+            if party_max is not None:
+                changes["party_max"] = max(0, min(99, int(party_max or 0)))
+            if party_size is not None:
+                changes["party_size"] = max(0, min(99, int(party_size or 0)))
+            self.game.update(changes)
+            for g in self.cfg.get("library", []):
+                if g.get("uid") == self.game.get("uid"):
+                    g.update(changes)
+                    save_config(self.cfg)
+                    break
+            self._push()
+            return self.game
+
+    def check_away(self, idle):
+        """Pause a hand-started card after the chosen minutes without keyboard or mouse; resume when you're back."""
+        minutes = int(self.cfg.get("away_minutes") or 0)
+        with self.lock:
+            if self.away_paused and (not self.game or idle is None or idle < 15):
+                self.away_paused = False
+                if self.game:
+                    self._push()
+            elif not self.away_paused and minutes and idle is not None and self.game \
+                    and not self.started_by_auto and idle >= minutes * 60:
+                self.away_paused = True
+                if self.ipc and self.ipc.connected:
+                    self.ipc.clear_activity()
+
     def _push(self):
         try:
             client_id = (self.game.get("client_id") or self.default_client_id()).strip()
@@ -969,6 +1091,8 @@ class PresenceManager:
             last_tick = now
             self.journal.checkpoint(now)
             self.check_still_playing(now)
+            if int(now) % 5 == 0 and (self.cfg.get("away_minutes") or self.away_paused):
+                self.check_away(idle_seconds())
             with self.lock:
                 g = self.game
                 if g and g.get("rotate") == "hour" and rotation_of(g) and g.get("style", "poster") == "poster":
@@ -1034,7 +1158,7 @@ class PresenceManager:
     def _auto_detect(self):
         if not self.logged_in:
             return                                     # nothing shows until someone logs in
-        lib = [g for g in self.cfg.get("library", []) if g.get("exe")]
+        lib = [g for g in self.cfg.get("library", []) if g.get("exe") and not g.get("never_auto")]
         if not lib:
             return
         procs = running_processes()
@@ -1070,6 +1194,8 @@ class PresenceManager:
                 "library": self.cfg.get("library", []),
                 "current": self.game,
                 "started_at": self.started_at,
+                "hidden": self.hidden, "away_paused": self.away_paused,
+                "away_minutes": int(self.cfg.get("away_minutes") or 0),
                 "still_playing_in": self._still_playing_in(),
                 "auto": self.started_by_auto,
                 "connected": bool(self.ipc and self.ipc.connected),
@@ -1249,6 +1375,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json(updates_info(manager.updates.info()))
         elif u.path == "/api/stats":
             self._json(stats.playtime(manager.journal.sessions(), manager.cfg.get("library") or []))
+        elif u.path == "/api/year":
+            try:
+                year = int((q.get("year") or [time.strftime("%Y")])[0])
+            except ValueError:
+                year = int(time.strftime("%Y"))
+            review = stats.year_review(manager.journal.sessions(), manager.cfg.get("library") or [], year)
+            if not review.get("empty"):
+                d = dna.character_dna([s for s in manager.journal.sessions()
+                                       if time.localtime(s["start"]).tm_year == year])
+                review["dna"] = d.get("character") if d.get("ready") else None
+            self._json(review)
         elif u.path == "/api/dna":
             self._json(dna.character_dna(manager.journal.sessions()))
         elif u.path == "/api/roadmap":
@@ -1418,6 +1555,12 @@ class Handler(BaseHTTPRequestHandler):
             for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge"):
                 if k in data:
                     manager.cfg[k] = bool(data[k]) if k == "dna_badge" else data[k]
+            if "away_minutes" in data:
+                try:
+                    m = int(data["away_minutes"])
+                except (TypeError, ValueError):
+                    m = 0
+                manager.cfg["away_minutes"] = m if m in AWAY_CHOICES else 0
             save_config(manager.cfg)
             if "dna_badge" in data and manager.game:
                 try:
@@ -1439,6 +1582,25 @@ class Handler(BaseHTTPRequestHandler):
                 manager.start(data.get("game") or {})
                 self._json({"ok": True})
             except DiscordIPCError as e:
+                self._json({"ok": False, "error": str(e)}, 400)
+        elif path == "/api/hide":
+            manager.set_hidden(bool(data.get("hidden")))
+            self._json({"ok": True, "hidden": manager.hidden})
+        elif path == "/api/live":
+            try:
+                g = manager.set_live(data.get("status"), data.get("party_size"), data.get("party_max"))
+                self._json({"ok": True, "current": g})
+            except KeyError as e:
+                self._json({"ok": False, "error": e.args[0]}, 409)
+            except (TypeError, ValueError):
+                self._json({"ok": False, "error": "That isn't a number."}, 400)
+            except DiscordIPCError as e:
+                self._json({"ok": False, "error": str(e)}, 400)
+        elif path == "/api/save_image":
+            try:
+                where = save_share_image(data.get("year"), str(data.get("png") or ""))
+                self._json({"ok": True, "path": where})
+            except ValueError as e:
                 self._json({"ok": False, "error": str(e)}, 400)
         elif path == "/api/startup":
             try:
@@ -1766,6 +1928,8 @@ def run_as_app(server, url):
     APP_WINDOW = appwindow.AppWindow(url, os.path.join(_data_dir(), "window"))
     hidden = "--background" in sys.argv or "--no-browser" in sys.argv     # started with the computer: tray only
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    tray.TOGGLE_HIDDEN = lambda: manager.set_hidden(not manager.hidden)
+    tray.IS_HIDDEN = lambda: manager.hidden
     use_tray = "--no-tray" not in sys.argv and tray.available()
     args = (RES, lambda: show_app_window(url), quit_from_window, tray_status)
     if use_tray and sys.platform == "win32":
@@ -1781,6 +1945,10 @@ def run_as_app(server, url):
 
 def tray_status():
     g = manager.game if manager else None
+    if g and manager.hidden:
+        return "Hidden from Discord: %s" % (g.get("name") or "a game")[:40]
+    if g and manager.away_paused:
+        return "Paused while you're away: %s" % (g.get("name") or "a game")[:40]
     if g:
         return "On your profile: %s" % (g.get("name") or "a game")[:40]
     return "Ready. Waiting for a game"
@@ -1788,6 +1956,8 @@ def tray_status():
 
 def serve_with_tray(server, url):
     """Runs the panel's server, with the tray / menu-bar icon when the computer can show one."""
+    tray.TOGGLE_HIDDEN = lambda: manager.set_hidden(not manager.hidden)
+    tray.IS_HIDDEN = lambda: manager.hidden
     wanted = FROZEN and "--no-tray" not in sys.argv and sys.platform in ("win32", "darwin") and tray.available()
     if not wanted:
         return server.serve_forever()

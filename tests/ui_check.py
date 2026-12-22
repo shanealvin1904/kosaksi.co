@@ -280,12 +280,58 @@ with sync_playwright() as pw:
     if shots:
         pg.screenshot(path=os.path.join(shots, "4-live.png"))
 
+    # 4b. while live: status line, party size, hide, from the side panel
+    pg.wait_for_selector("#liveCtl", state="visible", timeout=5000)
+    check("live controls show while a game is live", pg.is_visible("#lcChips") and pg.is_visible("#lcHide"))
+    pg.click("#lcChips .chip >> text=Ranked")
+    check("a status chip goes straight to Discord", wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("state") == "Ranked", 5))
+    pg.select_option("#lcMax", "4")
+    pg.click("#lcPlus")
+    check("party size shows on the card", wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("party") or {}).get("size") == [2, 4], 5),
+          discord.activity)
+    check("and in the preview", "Ranked (2 of 4)" in pg.inner_text("#pvState"), pg.inner_text("#pvState"))
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4b-live-controls.png"))
+    pg.click("#lcHide")
+    check("Hide from Discord takes the card off", wait(lambda: discord.activity is None, 5))
+    check("and says the timer goes on", wait(lambda: "timer go on" in pg.inner_text("#lcNote"), 3), pg.inner_text("#lcNote"))
+    pg.click("#lcHide")
+    check("showing it again brings it back", wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("state") == "Ranked", 5))
+    pg.select_option("#lcMax", "0")
+    pg.click("#lcChips .chip >> text=Ranked")                 # back to the clean card for the rest of this check
+    wait(lambda: isinstance(discord.activity, dict) and not discord.activity.get("state") and "party" not in discord.activity, 5)
+    # 4c. Year in review, with some of this year's play in the journal
+    _Y = time.localtime().tm_year
+    _T = lambda mo, d, h: time.mktime((_Y, mo, d, h, 0, 0, 0, 0, -1))
+    with m.journal.lock:
+        m.journal.data["sessions"] += [
+            {"uid": lib[0]["uid"], "name": lib[0]["name"], "start": _T(3, 1, 20), "end": _T(3, 1, 23), "secs": 3 * 3600},
+            {"uid": lib[0]["uid"], "name": lib[0]["name"], "start": _T(3, 2, 21), "end": _T(3, 2, 23), "secs": 2 * 3600},
+            {"uid": "x:hades", "name": "Hades", "start": _T(7, 9, 14), "end": _T(7, 9, 15), "secs": 3600}]
+    pg.click(".nav[data-page=year]")
+    pg.wait_for_selector("#yrBox .ytile", timeout=5000)
+    check("Year in review opens", "in games" in pg.inner_text("#yrBox") and "Your top games" in pg.inner_text("#yrBox"))
+    check("with your top game first", pg.locator("#yrBox .ytop .tg b").first.inner_text() == lib[0]["name"])
+    pg.wait_for_timeout(900)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4c-year.png"))
+    _saved = []
+    with mock.patch.object(app, "save_share_image", lambda y, p: _saved.append((y, p)) or "/tmp/card.png"):
+        pg.click("#yrSave")
+        check("Save my card makes a picture", wait(lambda: bool(_saved), 8) and _saved[0][1].startswith("data:image/png;base64,")
+              and len(_saved[0][1]) > 20000, _saved[:1] and len(_saved[0][1]))
+    if _saved and shots:
+        import base64 as _b64
+        with open(os.path.join(shots, "4d-year-card.png"), "wb") as f:
+            f.write(_b64.b64decode(_saved[0][1].split(",", 1)[1]))
+    pg.click(".nav[data-page=library]")
+
     # 5. customise it
     pg.locator("#libGrid .card").first.click()
     pg.wait_for_timeout(500)
     check("clicking a game opens Customize", pg.is_visible("#p-customize"))
     pg.click("#statusChips .chip >> text=Story Mode")
-    check("preview updates instantly", pg.inner_text("#pvState") == "Story Mode")
+    check("preview updates instantly", wait(lambda: pg.inner_text("#pvState") == "Story Mode", 3), pg.inner_text("#pvState"))
     _t0 = time.time()
     pg.click("#goLive")
     _ok = wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("state") == "Story Mode", 15)

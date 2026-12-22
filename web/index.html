@@ -66,6 +66,44 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:22px}
 /* Trending now: a live row of what's hot on Steam, on the main screen */
 .trend{margin-top:30px}
+.yr .yhero{padding:34px 0 10px}
+.yr .yhero small{letter-spacing:.32em;font-size:11px;opacity:.6}
+.yr .yhero h1{font-size:64px;margin:8px 0 2px;letter-spacing:-.04em;line-height:1}
+.yr .yhero h1 span{opacity:.5}
+.yr .ygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin:22px 0}
+.yr .ytile{padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);animation:trIn .5s ease both;animation-delay:calc(var(--i,0)*70ms)}
+.yr .ytile small{font-size:11px;letter-spacing:.14em;opacity:.55}
+.yr .ytile b{display:block;font-size:26px;margin-top:6px;letter-spacing:-.02em}
+.yr .ytile span{font-size:12px;opacity:.6}
+.yr .ytop{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px}
+.yr .ytop .tg{flex:0 0 130px;animation:trIn .5s ease both;animation-delay:calc(var(--i,0)*90ms)}
+.yr .ytop .tg .pi{position:relative;aspect-ratio:2/3;border-radius:12px;background:#151518 center/cover no-repeat}
+.yr .ytop .tg .pi i{position:absolute;left:8px;top:8px;font:700 13px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.75);padding:5px 8px;border-radius:7px;font-style:normal}
+.yr .ytop .tg b{display:block;font-size:13px;margin-top:8px}
+.yr .ytop .tg span{font-size:12px;opacity:.6}
+.yr .ymonths{display:flex;align-items:flex-end;gap:8px;height:150px;padding:10px 0 0}
+.yr .ymonths div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.yr .ymonths i{width:100%;border-radius:6px 6px 2px 2px;background:#fff;opacity:.85;transform-origin:bottom;animation:yBar .7s cubic-bezier(.2,.8,.2,1) both}
+.yr .ymonths i.zero{opacity:.12}
+.yr .ymonths small{font-size:11px;opacity:.55}
+@keyframes yBar{from{transform:scaleY(0)}}
+.yr .ydna{display:flex;gap:16px;align-items:center;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);margin:18px 0}
+.yr .yacts{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 40px}
+@media (prefers-reduced-motion:reduce){.yr .ytile,.yr .ytop .tg,.yr .ymonths i{animation:none}}
+.livectl{display:flex;flex-direction:column;gap:10px;margin:14px 0 12px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:14px;
+  background:rgba(255,255,255,.03);animation:trIn .3s ease both}
+.lc-chips{margin:0;gap:6px}
+.lc-chips .chip{cursor:pointer;font-size:12px}
+.lc-chips .chip.on{background:#fff;color:#000;border-color:#fff}
+.lc-in{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;outline:none}
+.lc-in:focus{border-color:rgba(255,255,255,.4)}
+.lc-party{display:flex;align-items:center;gap:8px;font-size:13px}
+.lc-party>span{opacity:.6;margin-right:auto}
+.lc-party b{min-width:56px;text-align:center}
+.lc-party select,#s_away{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
+#lcHide.on{background:#fff;color:#000}
+.lc-note{display:none;font-size:12px;padding:8px 10px;border-radius:9px;background:rgba(255,200,80,.1);color:#ffd88a}
+.lc-note.on{display:block}
 .catbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .catbar input{margin-left:auto;min-width:220px;flex:0 1 300px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
   color:inherit;border-radius:999px;padding:10px 16px;font:inherit;outline:none}
@@ -74,7 +112,7 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 #catTabs .chip.on{background:#fff;color:#000;border-color:#fff;opacity:1}
 .catgrid .card{position:relative;animation:trIn .4s ease both}
 .catgrid .rank{position:absolute;left:8px;top:8px;z-index:2;font:700 12px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.72);color:#fff;padding:5px 7px;border-radius:7px}
-.catgrid .ply{position:absolute;right:8px;top:8px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
+.catgrid .ply{position:absolute;left:8px;top:38px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
 .catmore{display:flex;justify-content:center;padding:26px 0 40px;min-height:40px}
 .qs{position:fixed;inset:0;z-index:240;display:grid;place-items:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);
   opacity:0;pointer-events:none;transition:opacity .2s ease}
@@ -103,7 +141,7 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 @keyframes trIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .trow .rank{position:absolute;left:8px;top:8px;z-index:2;font:700 12px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.72);
   color:#fff;padding:5px 7px;border-radius:7px;backdrop-filter:blur(4px)}
-.trow .ply{position:absolute;right:8px;top:8px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
+.trow .ply{position:absolute;left:8px;top:38px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
 .trow .tskel{flex:0 0 148px;height:240px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));
   background-size:200% 100%;animation:trSk 1.2s linear infinite}
 @keyframes trSk{to{background-position:-200% 0}}
@@ -234,6 +272,7 @@ label.f input:focus,label.f select:focus{border-color:color-mix(in srgb,var(--ac
 .switch.on{background:var(--accent)}.switch.on::after{left:23px}
 
 /* right: preview */
+.right>*{flex-shrink:0}
 .right{border-left:1px solid var(--line);padding:30px 26px;overflow:auto;background:rgba(8,8,12,.45);backdrop-filter:blur(24px);display:flex;flex-direction:column;gap:18px}
 .right h4{font:600 11px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
 .livebadge{color:var(--ok);display:flex;align-items:center;gap:6px}
@@ -952,6 +991,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
   <aside>
     <div class="brand"><div class="logo"><svg viewBox="250 250 524 524" aria-hidden="true" style="width:72%;height:72%"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="square" stroke-miterlimit="10"><line x1="318" y1="282" x2="318" y2="742"/><line x1="706" y1="282" x2="706" y2="742"/><polyline points="318,512 512,318 706,512" stroke-linecap="butt"/><polyline points="318,512 512,706 706,512" stroke-linecap="butt"/></g><text x="512" y="512" dy=".35em" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="210" fill="#fff">S</text></svg></div><div>kosaksi<span style="color:var(--accent)">.co</span><small>Live activity for Discord</small></div></div>
     <button class="nav on" data-page="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>My Games</span></button>
+    <button class="nav" data-page="year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="navYear">Year in review</span></button>
     <button class="nav" data-page="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trending</span></button>
     <button class="nav" data-page="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Discover</span></button>
     <button class="nav" data-page="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Customize</span></button>
@@ -964,6 +1004,10 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 
   <main>
     <!-- DISCOVER -->
+    <section class="page" id="p-year">
+      <div class="yr" id="yrBox"><div class="empty"><span class="spin"></span></div></div>
+    </section>
+
     <section class="page" id="p-catalog">
       <div class="trhead" style="margin-bottom:6px"><h1 style="margin:0">Trending <span>games</span></h1>
         <span class="trlive"><i></i><b id="catWhen">Live from Steam</b></span></div>
@@ -1065,6 +1109,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
             <label class="f">Auto-start when this program runs<input id="c_exe" placeholder="GTA6.exe"><small class="hint" id="c_exePath" style="display:block;margin-top:6px;color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small></label>
             <div style="display:flex;align-items:flex-start;padding-top:22px"><button class="btn" id="pickProgram" type="button" style="width:100%"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Choose file…</button></div>
           </div>
+          <div class="toggle" style="margin:4px 0 12px"><div><b style="font-size:14px">Never show automatically</b><div class="hint">Auto-detect leaves this game off your profile. You can still go live with it by hand.</div></div><button class="switch" id="c_neverAuto" type="button"></button></div>
           <label class="f">Use a different Discord Application for this game (optional)<input id="c_appid" placeholder="leave empty to use kosaksi.co"></label>
         </div>
       </div>
@@ -1195,6 +1240,8 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
       </div>
       <div class="box">
         <div class="toggle" id="startupRow" style="margin-bottom:12px"><div><b style="font-size:14px" id="startupTitle">Start with Windows</b><div class="hint">Runs quietly in the background, so your games show up even if you never open this window.</div></div><button class="switch" id="s_startup"></button></div>
+        <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Pause when I'm away</b><div class="hint">A game you started by hand leaves your profile after this long without keyboard or mouse, and comes back when you do. Games found by auto-detect keep showing (controllers don't count as activity).</div></div>
+          <select id="s_away" aria-label="Pause when I'm away"><option value="0">Never</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
         <div class="toggle"><div><b style="font-size:14px">Auto-detect games</b><div class="hint">Go live when a saved game's program starts, and stop when it closes.</div></div><button class="switch" id="s_auto"></button></div>
       </div>
       <div class="box">
@@ -1234,6 +1281,18 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     <div class="actions">
       <button class="btn primary" id="goLive">Go live</button>
       <button class="btn danger" id="stopLive">Stop</button>
+    </div>
+    <div class="livectl" id="liveCtl" style="display:none">
+      <div class="lc-note" id="lcNote"></div>
+      <label class="f" style="margin:0">Right now</label>
+      <div class="chips lc-chips" id="lcChips"></div>
+      <input id="lcStatus" class="lc-in" placeholder="Or type your own…" maxlength="64" autocomplete="off">
+      <div class="lc-party"><span>Party</span>
+        <button class="btn sm" id="lcMinus" type="button" aria-label="One fewer">−</button>
+        <b id="lcParty">Solo</b>
+        <button class="btn sm" id="lcPlus" type="button" aria-label="One more">＋</button>
+        <select id="lcMax" aria-label="Party size"><option value="0">no party</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>16</option></select></div>
+      <button class="btn" id="lcHide" type="button">Hide from Discord</button>
     </div>
     <button class="btn" id="saveLib">☆ Save to library</button>
     <p class="hint">Your own card doesn't show buttons to you. Discord only shows them to other people.</p>
@@ -1628,7 +1687,7 @@ if(!store("themeV2")){ if(!store("theme") || store("theme")==="Vice City") store
 applyTheme(store("theme")||"kosaksi");
 
 /* ---------- nav ---------- */
-function go(p){if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
+function go(p){if(p==="year")yearOpen();if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
 $$(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
 
 /* ---------- state polling ---------- */
@@ -1636,6 +1695,7 @@ async function refresh(){
   try{ S = await api("/api/state"); }catch(e){ return; }
   if(S.account && !TR.data && !TR.loading && $("#p-library").classList.contains("on")){ TR.loading=true; loadTrending().finally(()=>TR.loading=false); }
   const live = !!S.current, err = S.error;
+  liveCtlRender();
   $("#dot").className = "dot " + (err ? "bad" : (S.connected ? "ok" : ""));
   $("#connTxt").textContent = err ? "Problem" : S.connected ? "Connected" : "Ready";
   $("#who").textContent = err ? err : (S.user||S.account) ? "@"+(S.user||S.account).username : (S.config.client_id ? "Connects when you go live" : "Add your Application ID in Settings");
@@ -1839,7 +1899,7 @@ function fillForm(){
   if(!sel) return;
   $("#custSub").textContent = "Changes show in the preview right away."; custRender();
   gpage();
-  $("#c_name").value=sel.name||""; $("#c_status").value=sel.status||"";
+  $("#c_name").value=sel.name||""; $("#c_status").value=sel.status||""; $("#c_neverAuto").classList.toggle("on",!!sel.never_auto);
   $("#c_small").value=sel.small_image||""; $("#c_smalltext").value=sel.small_text||""; $("#c_sess").value=sel.session_minutes||60;
   $("#c_slide").value=sel.slide_seconds||30; $("#slideVal").textContent=$("#c_slide").value;
   rotUI();
@@ -1866,7 +1926,7 @@ function readForm(){
   if(!sel) return;
   const st = segGet("#styleSeg");
   Object.assign(sel,{
-    name:$("#c_name").value.trim()||sel.name, status:$("#c_status").value.trim(),
+    name:$("#c_name").value.trim()||sel.name, status:$("#c_status").value.trim(), never_auto:$("#c_neverAuto").classList.contains("on"),
     style: st||"poster",                 /* the poster itself is chosen with Change poster */
     small_image:$("#c_small").value.trim(), small_text:$("#c_smalltext").value.trim(),
     timer:segGet("#timerSeg"), session_minutes:+$("#c_sess").value||60, slide_seconds:+$("#c_slide").value,
@@ -1907,10 +1967,10 @@ function appNameFor(id){ id=(id||"").trim(); if(!/^\d+$/.test(id)) return null;
   if(!(id in APP_NAMES)){ APP_NAMES[id]=null; api("/api/appname?id="+id).then(j=>{APP_NAMES[id]=j.name;preview()}).catch(()=>{}); }
   return APP_NAMES[id]; }
 function preview(){
-  const g = sel || S.current;
+  const g = sel || (S && S.current);
   $("#pvApp").textContent = g ? g.name : "Pick a game";
   $("#pvDetails").textContent = "";
-  $("#pvState").textContent = g ? (g.status||"") : "";
+  $("#pvState").textContent = g ? ((g.status||((+g.party_max||0)>=2?"Playing with friends":""))+partyTxt(g)) : "";
   $("#pvMemTxt").innerHTML = g ? "Playing <b style='display:inline'>"+esc(g.name)+"</b>" : "Not playing";
   const rot = g && (g.style||"poster")==="poster" && ["session","hour"].includes(g.rotate) && (g.rotation||[]).length>=2 ? g.rotation : null;
   let frames = g ? (rot ? [rot[(g.rotate==="hour" ? Math.floor(Date.now()/3600000) : (g.rot_i||0)) % rot.length]]
@@ -1944,6 +2004,106 @@ $("#goLive").onclick=async()=>{ if(!sel) return toast("Pick a game first.",true)
   try{ await api("/api/start",{game:sel}); toast("You're live on Discord with "+sel.name); }
   catch(e){ toast(e.message,true); } finally{ b.textContent="Go live"; refresh(); } };
 $("#stopLive").onclick=async()=>{ await api("/api/stop",{}); toast("Activity cleared."); refresh(); };
+/* ---------- Year in review: your year in games, and a card to share ---------- */
+let YR=null;
+function hrs(secs){ const h=secs/3600; return h>=10 ? Math.round(h)+"h" : h>=1 ? h.toFixed(1).replace(/\.0$/,"")+"h" : Math.max(1,Math.round(secs/60))+"m"; }
+function imgVia(u){ return u ? "/api/img?u="+encodeURIComponent(u) : ""; }
+async function yearOpen(){
+  const year=new Date().getFullYear();
+  try{ YR=await api("/api/year?year="+year); }catch(e){ $("#yrBox").innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
+  if(YR.empty){ $("#yrBox").innerHTML=`<div class="yhero"><small>KOSAKSI.CO · ${year}</small><h1>${year} in <span>games</span></h1></div>
+    <div class="box"><b>Nothing to look back on yet.</b><p class="hint" style="margin:6px 0 0">Play something with kosaksi.co showing it, and your year fills in here.</p></div>`; return; }
+  const tiles=[["PLAYED",hrs(YR.total),YR.sessions+" sessions"],["GAMES",YR.games_count,YR.days_played+" days with a game"],
+    ["LONGEST SESSION",hrs(YR.longest.secs),YR.longest.name],["BEST STREAK",YR.streak+" days","in a row"],
+    ["BUSIEST DAY",hrs(YR.best_day.secs),new Date(YR.best_day.day*1000).toLocaleDateString([], {day:"numeric",month:"short"})],
+    ["FAVOURITE TIME",YR.favourite_time,"of day to play"]];
+  const peak=Math.max(1,...YR.months.map(m=>m.secs));
+  $("#yrBox").innerHTML=`<div class="yhero"><small>KOSAKSI.CO · YEAR IN REVIEW</small><h1>${YR.year} in <span>games</span></h1>
+      <p class="sub" style="margin:10px 0 0">${hrs(YR.total)} on your Discord profile across ${YR.games_count} game${YR.games_count===1?"":"s"}. Here's how it went.</p></div>
+    <div class="ygrid">${tiles.map((t,i)=>`<div class="ytile" style="--i:${i}"><small>${t[0]}</small><b>${esc(String(t[1]))}</b><span>${esc(String(t[2]))}</span></div>`).join("")}</div>
+    <h2 style="margin:26px 0 4px">Your top games</h2>
+    <div class="ytop">${YR.top.map((g,i)=>`<div class="tg" style="--i:${i}"><div class="pi" style="background-image:url('${esc(imgVia(g.poster))}')"><i>#${i+1}</i></div><b>${esc(g.name)}</b><span>${hrs(g.secs)}</span></div>`).join("")}</div>
+    <h2 style="margin:22px 0 0">Month by month</h2>
+    <div class="ymonths">${YR.months.map((m,i)=>`<div title="${esc(m.name)}: ${hrs(m.secs)}"><i class="${m.secs?"":"zero"}" style="height:${Math.max(3,Math.round(m.secs/peak*100))}%;animation-delay:${i*40}ms"></i><small>${m.name}</small></div>`).join("")}</div>
+    ${YR.dna?`<div class="ydna"><div><small class="hint" style="letter-spacing:.14em">YOUR CHARACTER DNA</small><h3 style="margin:4px 0 2px">${esc(YR.dna.name)}</h3><span class="hint">${esc(YR.dna.game||"")}</span></div></div>`:""}
+    <div class="yacts"><button class="btn primary" id="yrSave" type="button">Save my ${YR.year} card</button>
+      <span class="hint" style="align-self:center">A picture for Discord or Instagram, saved to your Downloads folder.</span></div>`;
+  $("#yrSave").onclick=yearCard;
+}
+function loadImg(src){ return new Promise(ok=>{ if(!src) return ok(null); const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
+async function yearCard(){
+  const b=$("#yrSave"), t=b.textContent; b.innerHTML='<span class="spin"></span>';
+  try{
+    await document.fonts.ready;
+    const W=1080,H=1350, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
+    const F='"Space Grotesk", Inter, system-ui, sans-serif';
+    x.fillStyle="#000"; x.fillRect(0,0,W,H);
+    const posters=await Promise.all(YR.top.slice(0,3).map(g=>loadImg(imgVia(g.poster))));
+    if(posters[0]){ x.globalAlpha=.22; x.drawImage(posters[0],-100,-200,W+200,(W+200)*1.5); x.globalAlpha=1;
+      const gr=x.createLinearGradient(0,0,0,H); gr.addColorStop(0,"rgba(0,0,0,.35)"); gr.addColorStop(.55,"rgba(0,0,0,.92)"); gr.addColorStop(1,"#000");
+      x.fillStyle=gr; x.fillRect(0,0,W,H); }
+    x.fillStyle="#fff"; x.font=`600 26px ${F}`; x.fillText("KOSAKSI.CO · YEAR IN REVIEW",80,110);
+    x.font=`700 150px ${F}`; x.fillText(String(YR.year),74,270);
+    x.font=`500 46px ${F}`; x.globalAlpha=.65; x.fillText("in games",80,335); x.globalAlpha=1;
+    x.font=`700 120px ${F}`; x.fillText(hrs(YR.total),80,520);
+    x.font=`500 34px ${F}`; x.globalAlpha=.65; x.fillText(`played · ${YR.games_count} games · ${YR.days_played} days`,80,575); x.globalAlpha=1;
+    const pw=280, ph=420, top=660;
+    YR.top.slice(0,3).forEach((g,i)=>{ const px=80+i*(pw+30), im=posters[i];
+      x.save(); x.beginPath(); x.roundRect ? x.roundRect(px,top,pw,ph,22) : x.rect(px,top,pw,ph); x.clip();
+      if(im){ const s=Math.max(pw/im.width,ph/im.height); x.drawImage(im,px+(pw-im.width*s)/2,top+(ph-im.height*s)/2,im.width*s,im.height*s); }
+      else { x.fillStyle="#18181b"; x.fillRect(px,top,pw,ph); }
+      x.restore();
+      x.fillStyle="#fff"; x.font=`700 30px ${F}`; x.fillText("#"+(i+1),px+18,top+46);
+      x.font=`600 28px ${F}`; let n=g.name; while(x.measureText(n).width>pw && n.length>3) n=n.slice(0,-2); if(n!==g.name) n=n.trim()+"…";
+      x.fillText(n,px,top+ph+46); x.globalAlpha=.6; x.font=`500 26px ${F}`; x.fillText(hrs(g.secs),px,top+ph+84); x.globalAlpha=1; });
+    x.font=`500 30px ${F}`; x.globalAlpha=.75;
+    x.fillText(YR.dna ? "Character DNA: "+YR.dna.name : "Longest session: "+hrs(YR.longest.secs)+" of "+YR.longest.name, 80, 1262);
+    x.globalAlpha=.45; x.font=`500 24px ${F}`; x.fillText("kosaksi.co", 80, 1300); x.globalAlpha=1;
+    const j=await api("/api/save_image",{year:YR.year, png:c.toDataURL("image/png")});
+    toast("Saved to your Downloads folder.");
+    b.textContent="Saved ✓"; setTimeout(()=>b.textContent=t,2500); return j;
+  }catch(e){ toast("Couldn't make the card: "+e.message,true); b.textContent=t; }
+}
+$("#navYear").textContent=new Date().getFullYear()+" in review";
+
+/* ---------- while you're live: status line, party size, hide ---------- */
+const LIVE_PRESETS=["Ranked","Chilling","Grinding","Story mode","In a lobby","Free roam","With the squad","Speedrunning"];
+let lcT=null;
+function partyTxt(g){ const m=+g.party_max||0; if(m<2) return ""; const n=Math.max(1,Math.min(+g.party_size||1,m)); return ` (${n} of ${m})`; }
+function liveCtlRender(){
+  const g=S&&S.current, box=$("#liveCtl");
+  if(!g){ box.style.display="none"; return; }
+  box.style.display="";
+  if(document.activeElement!==$("#lcStatus")) $("#lcStatus").value=g.status||"";
+  $("#lcChips").innerHTML=LIVE_PRESETS.map(p=>`<span class="chip ${g.status===p?"on":""}">${esc(p)}</span>`).join("");
+  const m=+g.party_max||0, n=Math.max(1,Math.min(+g.party_size||1,m||1));
+  $("#lcParty").textContent = m>=2 ? `${n} of ${m}` : "Solo";
+  $("#lcMax").value = [2,3,4,5,6,8,10,16].includes(m) ? String(m) : "0";
+  $("#lcMinus").disabled = m<2 || n<=1; $("#lcPlus").disabled = m<2 || n>=m;
+  $("#lcHide").classList.toggle("on",!!S.hidden); $("#lcHide").textContent = S.hidden ? "Show on Discord again" : "Hide from Discord";
+  const note=$("#lcNote");
+  note.textContent = S.hidden ? "Hidden: your session and timer go on, but nobody sees it." :
+    S.away_paused ? "Paused while you're away. It comes back when you use the computer." : "";
+  note.classList.toggle("on", !!(S.hidden||S.away_paused));
+}
+async function liveSet(body){
+  try{ const j=await api("/api/live",body); if(S) S.current=j.current;
+    if(sel && j.current && sel.uid===j.current.uid) Object.assign(sel,{status:j.current.status,party_size:j.current.party_size,party_max:j.current.party_max});
+    liveCtlRender(); preview(); }
+  catch(e){ toast(e.message,true); }
+}
+$("#lcChips").onclick=e=>{ const c=e.target.closest(".chip"); if(!c||!S.current) return;
+  liveSet({status: S.current.status===c.textContent ? "" : c.textContent}); };
+$("#lcStatus").oninput=()=>{ clearTimeout(lcT); lcT=setTimeout(()=>liveSet({status:$("#lcStatus").value}), 700); };
+$("#lcMax").onchange=()=>{ const m=+$("#lcMax").value; liveSet({party_max:m, party_size: m>=2 ? Math.max(1,Math.min(+(S.current.party_size)||1,m)) : 0}); };
+$("#lcMinus").onclick=()=>liveSet({party_size:Math.max(1,(+S.current.party_size||1)-1)});
+$("#lcPlus").onclick=()=>liveSet({party_size:Math.min(+S.current.party_max||1,(+S.current.party_size||1)+1)});
+$("#lcHide").onclick=async()=>{ try{ const j=await api("/api/hide",{hidden:!S.hidden}); S.hidden=j.hidden; liveCtlRender();
+  toast(S.hidden?"Hidden from Discord. Your timer keeps going.":"Back on your Discord profile."); }catch(e){ toast(e.message,true); } };
+$("#s_away").onchange=async()=>{ await api("/api/config",{away_minutes:+$("#s_away").value});
+  toast(+$("#s_away").value ? "kosaksi.co will pause when you're away." : "It won't pause when you're away."); };
+$("#c_neverAuto").onclick=()=>{ $("#c_neverAuto").classList.toggle("on"); readForm(); };
+
 $("#saveLib").onclick=async()=>{ if(!sel) return; readForm(); const j=await api("/api/library",{game:sel}); S.library=j.library;
   toast(sel.exe ? "Saved. It will go live by itself when "+sel.exe+" runs." : "Saved to library."); };
 
@@ -2489,7 +2649,7 @@ $("#wizCustom").onclick=e=>{ e.preventDefault(); $("#wiz").classList.remove("on"
   openCustom({name:$("#wizName").value.trim(), exe:W.exe, path:W.path}); };
 
 /* ---------- settings ---------- */
-function fillSettings(){ $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
+function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
   $("#s_startup").classList.toggle("on",!!S.startup); $("#startupRow").style.display=S.platform==="linux"?"none":"";
   platformText(); }
 function platformText(){
