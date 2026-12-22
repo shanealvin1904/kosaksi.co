@@ -178,6 +178,20 @@ with sync_playwright() as pw:
     reopen()
     check("welcome does not show again after login", not pg.is_visible("#welcome"))
 
+    # 2b. Trending now on the main screen: live charts from Steam, tabs, rank and players, click opens it
+    pg.wait_for_selector("#trRow .card", timeout=8000)
+    check("Trending now shows on the main screen", pg.is_visible("#trend") and pg.locator("#trRow .card").count() == 2)
+    check("with rank and live player count", "#1" in pg.inner_text("#trRow") and "1.5M at peak today" in pg.inner_text("#trRow"))
+    check("it says it's live from Steam", "Live from Steam" in pg.inner_text("#trWhen"))
+    if shots: pg.screenshot(path=os.path.join(shots, "ui-trending.png"))
+    pg.click("#trTabs .chip:has-text('Top sellers')")
+    check("Top sellers tab", "Red Dead Redemption 2" in pg.inner_text("#trRow") and "Soundtrack" not in pg.inner_text("#trRow"))
+    pg.click("#trRow .card >> nth=0")
+    pg.wait_for_selector("#p-customize.on", timeout=4000)
+    check("clicking a trending game opens it, ready to go live", "Red Dead Redemption 2" in pg.inner_text("#p-customize"))
+    pg.click(".nav[data-page=library]")
+    pg.evaluate("sel=null; preview()")          # back to how the rest of this check expects it: nothing being customized
+
     # 3. add a game: the Add game window lists installed games, running programs and folders
     pg.click("#addExe")
     pg.wait_for_selector("#ag.on", timeout=4000)

@@ -107,6 +107,18 @@ def fake_get_json(url, timeout=10, headers=None):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["gsrsearch"][0].lower()
         hits = [p for p in WIKI if any(w in p["title"].lower() for w in q.replace(" video game", "").split())]
         return {"query": {"pages": hits}} if hits else {"batchcomplete": True}
+    if "ISteamChartsService/GetMostPlayedGames" in url:
+        return {"response": {"ranks": [{"rank": 1, "appid": 730, "peak_in_game": 1500000}, {"rank": 2, "appid": 1675200, "peak_in_game": 5},
+                                       {"rank": 3, "appid": 570, "peak_in_game": 700000}]}}
+    if "store.steampowered.com/api/appdetails" in url and "filters=basic" in url:
+        aid = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["appids"][0]
+        names = {"730": ("Counter-Strike 2", "game"), "1675200": ("Steam Deck", "hardware"), "570": ("Dota 2", "game")}
+        n, t = names.get(aid, ("?", "dlc"))
+        return {aid: {"success": True, "data": {"name": n, "type": t}}}
+    if "store.steampowered.com/api/featuredcategories" in url:
+        return {"top_sellers": {"items": [{"id": 1174180, "name": "Red Dead Redemption 2", "type": 0},
+                                          {"id": 999, "name": "Some Soundtrack", "type": 1},
+                                          {"id": 271590, "name": "Grand Theft Auto V", "type": 0}]}}
     if "steamgriddb.com" in url:
         if (headers or {}).get("Authorization") != "Bearer sgdbkey":
             raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
@@ -2086,6 +2098,25 @@ class TestMovingPosters(unittest.TestCase):
     def test_game_names_lose_trademark_marks_quickly(self):
         self.assertEqual(app._tidy("DOOM(TM)  Eternal®"), "DOOM Eternal")
         t = time.time(); app._tidy(" " * 50000 + "x"); self.assertLess(time.time() - t, 0.5)
+
+    def test_trending_lists_live_charts_and_top_sellers(self):
+        games_db._TRENDING.update(at=0, data=None)
+        with mock.patch.object(games_db, "_get_json", fake_get_json):
+            d = games_db.trending()
+        live, top = [x["games"] for x in d["sections"]]
+        self.assertEqual([(g["name"], g["rank"], g["players"]) for g in live],
+                         [("Counter-Strike 2", 1, 1500000), ("Dota 2", 2, 700000)])         # hardware left out
+        self.assertEqual([g["name"] for g in top], ["Red Dead Redemption 2", "Grand Theft Auto V"])   # no soundtrack
+        self.assertTrue(all(g["poster"].startswith("https://") and g["source"] == "Steam" for g in live + top))
+        with mock.patch.object(games_db, "_get_json", side_effect=AssertionError("cached")):
+            self.assertIs(games_db.trending(), d)                                        # 30 minutes of cache
+
+    def test_trending_survives_steam_being_down(self):
+        games_db._TRENDING.update(at=0, data=None)
+        with mock.patch.object(games_db, "_get_json", side_effect=OSError("down")):
+            d = games_db.trending()
+        self.assertEqual([x["games"] for x in d["sections"]], [[], []])
+        self.assertIsNone(games_db._TRENDING["data"])                                    # not cached: retried next time
 
     def test_a_still_picture_is_left_alone(self):
         self.assertIsNone(glow.to_gif(self.webp(frames=1)))

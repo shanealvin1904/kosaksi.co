@@ -1267,6 +1267,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"results": [], "errors": []})
             results, errors = games_db.search(term, manager.cfg.get("rawg_key", ""))
             self._json({"results": results, "errors": errors})
+        elif u.path == "/api/trending":
+            self._json(games_db.trending())
         elif u.path == "/api/steam_details":
             try:
                 self._json(games_db.steam_details((q.get("id") or ["0"])[0]))

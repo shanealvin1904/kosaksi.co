@@ -64,6 +64,27 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 .btn.sm{padding:7px 12px;font-size:12px;border-radius:10px}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:22px}
+/* Trending now: a live row of what's hot on Steam, on the main screen */
+.trend{margin-top:30px}
+.trhead .chip{cursor:pointer}
+.trhead .chip.on{background:#fff;color:#000;border-color:#fff;opacity:1}
+.trhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.trhead h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.trhead h2 span{opacity:.55}
+.trlive{display:inline-flex;align-items:center;gap:7px;font-size:12px;opacity:.7}
+.trlive i{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:trPulse 2s infinite}
+@keyframes trPulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+.trow{display:flex;gap:16px;overflow-x:auto;padding:16px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.trow .card{flex:0 0 148px;scroll-snap-align:start;animation:trIn .45s ease both}
+.trow .card:nth-child(n){animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes trIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.trow .rank{position:absolute;left:8px;top:8px;z-index:2;font:700 12px/1 "Space Grotesk",system-ui;background:rgba(0,0,0,.72);
+  color:#fff;padding:5px 7px;border-radius:7px;backdrop-filter:blur(4px)}
+.trow .ply{position:absolute;right:8px;top:8px;z-index:2;font-size:11px;background:rgba(0,0,0,.72);color:#bff5d6;padding:4px 7px;border-radius:7px}
+.trow .tskel{flex:0 0 148px;height:240px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));
+  background-size:200% 100%;animation:trSk 1.2s linear infinite}
+@keyframes trSk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.trow .card,.trlive i,.trow .tskel{animation:none}}
 .card{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;aspect-ratio:3/4;background:var(--panel2);border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
 .card img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .card:hover{transform:translateY(-4px);box-shadow:0 20px 40px -15px color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -1014,6 +1035,11 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="addCustom" style="padding:14px 18px;font-size:15px">✎ Add custom game</button>
         <button class="btn primary" id="addExe" style="padding:14px 22px;font-size:15px">＋ Add game (.exe)</button></div>
       </div>
+      <div class="trend" id="trend" style="display:none">
+        <div class="trhead"><h2>Trending <span>now</span></h2><span class="trlive"><i></i><b id="trWhen">Live from Steam</b></span>
+          <div class="chips" id="trTabs" style="margin:0 0 0 auto"></div></div>
+        <div class="trow" id="trRow"></div>
+      </div>
       <div id="mismatch" class="banner" style="display:none;margin-top:18px"><span id="mismatchTxt"></span><button class="btn sm" id="mismatchBtn">Switch account</button></div>
       <div class="libbar" id="libBar"></div>
       <div id="libGrid" style="margin-top:8px"></div>
@@ -1557,12 +1583,13 @@ if(!store("themeV2")){ if(!store("theme") || store("theme")==="Vice City") store
 applyTheme(store("theme")||"kosaksi");
 
 /* ---------- nav ---------- */
-function go(p){if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library")renderLib()}
+function go(p){if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
 $$(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
 
 /* ---------- state polling ---------- */
 async function refresh(){
   try{ S = await api("/api/state"); }catch(e){ return; }
+  if(S.account && !TR.data && !TR.loading && $("#p-library").classList.contains("on")){ TR.loading=true; loadTrending().finally(()=>TR.loading=false); }
   const live = !!S.current, err = S.error;
   $("#dot").className = "dot " + (err ? "bad" : (S.connected ? "ok" : ""));
   $("#connTxt").textContent = err ? "Problem" : S.connected ? "Connected" : "Ready";
@@ -1618,6 +1645,33 @@ function cardHTML(g,i,lib){
     <div class="meta"><b>${esc(g.name)}</b><small>${esc([lib&&g.exe?"⚡ "+g.exe:"",g.year,g.genres].filter(Boolean).join(" · "))}</small>${lib?"":platChips(g)}</div></div>`;
 }
 $("#results").onclick = e => { const c=e.target.closest(".card"); if(c) pick(results[+c.dataset.i]); };
+
+/* ---------- Trending now (main screen): Steam's live charts, refreshed every 30 minutes ---------- */
+const TR={data:null, tab:"live", at:0};
+function fmtPlayers(n){ return n>=1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,"")+"M" : n>=1e3 ? Math.round(n/1e3)+"k" : String(n); }
+function trRender(){
+  const d=TR.data, box=$("#trend"); if(!d){ return; }
+  const secs=(d.sections||[]).filter(x=>(x.games||[]).length);
+  if(!secs.length){ box.style.display="none"; return; }
+  if(!secs.some(x=>x.id===TR.tab)) TR.tab=secs[0].id;
+  box.style.display="";
+  $("#trTabs").innerHTML=secs.map(x=>`<span class="chip ${x.id===TR.tab?"on":""}" data-t="${esc(x.id)}">${esc(x.title)}</span>`).join("");
+  const when=new Date((d.updated||0)*1000);
+  $("#trWhen").textContent="Live from Steam · updated "+when.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  const games=(secs.find(x=>x.id===TR.tab)||secs[0]).games;
+  $("#trRow").innerHTML=games.map((g,i)=>cardHTML(g,i).replace('<div class="card ','<div style="--i:'+i+'" class="card ')
+    .replace('<span class="src">'+esc(g.source||"")+'</span>',`<span class="rank">#${g.rank||i+1}</span>${g.players?`<span class="ply">● ${fmtPlayers(g.players)} at peak today</span>`:""}`)).join("");
+}
+async function loadTrending(force){
+  if(!force && TR.data && Date.now()-TR.at < 30*60*1000) return trRender();
+  if(!TR.data){ $("#trend").style.display=""; $("#trRow").innerHTML=Array.from({length:7},()=>'<div class="tskel"></div>').join(""); }
+  try{ TR.data=await api("/api/trending"); TR.at=Date.now(); }catch(e){ if(!TR.data){ $("#trend").style.display="none"; return; } }
+  trRender();
+}
+$("#trTabs").onclick=e=>{ const c=e.target.closest(".chip"); if(c){ TR.tab=c.dataset.t; trRender(); } };
+$("#trRow").onclick=e=>{ const c=e.target.closest(".card"); if(!c) return;
+  const sec=(TR.data.sections||[]).find(x=>x.id===TR.tab); const g=sec&&sec.games[+c.dataset.i]; if(g) pick(g); };
+setInterval(()=>{ if(S&&S.account) loadTrending(true); }, 30*60*1000);
 
 async function pick(g, fromLib){
   selFromLive = false;
