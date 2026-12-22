@@ -330,6 +330,10 @@ with sync_playwright() as pw:
     pg.locator("#libGrid .card").first.click()
     pg.wait_for_timeout(500)
     check("clicking a game opens Customize", pg.is_visible("#p-customize"))
+    # the live controls above changed this game's saved status and party; the library cards weren't redrawn,
+    # so a card must open the latest copy, or Customize (and Save) would bring back the old party size
+    check("a game opens with its latest live changes, not an old copy",
+          pg.evaluate("() => [sel.status||'', +sel.party_max||0]") == ["", 0], pg.evaluate("() => [sel.status, sel.party_max]"))
     pg.click("#statusChips .chip >> text=Story Mode")
     check("preview updates instantly", wait(lambda: pg.inner_text("#pvState") == "Story Mode", 3), pg.inner_text("#pvState"))
     _t0 = time.time()
