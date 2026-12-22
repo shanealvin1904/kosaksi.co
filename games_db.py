@@ -122,12 +122,22 @@ def search_steam(query):
     return out
 
 
-# ---------------------------------------------------------------- trending (live, from Steam's public charts)
+# ---------------------------------------------------------------- live catalog (Steam's public charts and store lists)
 STEAM_CHARTS = "https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/"
-STEAM_FEATURED = "https://store.steampowered.com/api/featuredcategories/?cc=US&l=english"
-TRENDING_TTL = 1800            # the charts change slowly: refresh every 30 minutes
-_TRENDING = {"at": 0, "data": None}
-_NOT_GAMES = {"steam deck", "steam link", "steam controller", "valve index", "wallpaper engine", "soundpad"}
+STEAM_LIST = "https://store.steampowered.com/search/results/?json=1&cc=US&l=english&category1=998"   # games only
+CATALOG_LISTS = [            # id, title, the store list's own filter (None: the live player chart)
+    ("live", "Most played", None),
+    ("top", "Top sellers", "filter=topsellers"),
+    ("new", "New & trending", "filter=popularnew"),
+    ("soon", "Coming soon", "filter=popularcomingsoon"),
+    ("deals", "Deals", "specials=1&filter=topsellers"),
+    ("free", "Free to play", "maxprice=free&filter=topsellers"),
+]
+CATALOG_TTL = 1800           # the lists change slowly: refresh every 30 minutes
+CATALOG_PAGE = 50
+_CATALOG = {}                # (list, start) -> (time, page)
+_NAMES = {}                  # Steam app id -> name, learnt from the lists (saves asking Steam one by one)
+_NOT_GAMES = re.compile(r"^(steam (deck|machine|frame|controller|link)|valve index|wallpaper engine|soundpad)\b", re.I)
 
 
 def _steam_card(aid, name, **extra):
@@ -139,55 +149,72 @@ def _steam_card(aid, name, **extra):
 
 
 def _steam_name(aid):
-    """A Steam app's name and whether it is a game (None if it isn't one, or Steam doesn't say)."""
+    """A Steam app's name if it is a game (None if it isn't, or Steam doesn't say)."""
+    if aid in _NAMES:
+        return _NAMES[aid]
     try:
         d = (_get_json("https://store.steampowered.com/api/appdetails?appids=%d&filters=basic&l=english" % int(aid),
                        timeout=8) or {}).get(str(aid)) or {}
     except Exception:
         return None
     data = d.get("data") or {}
-    return data.get("name") if d.get("success") and data.get("type") == "game" else None
+    name = data.get("name") if d.get("success") and data.get("type") == "game" else None
+    _NAMES[aid] = name
+    return name
 
 
-def trending(limit=20):
-    """What's hot on Steam right now: the most played games (live player charts) and the top sellers.
-    Cached for 30 minutes; a list that can't be fetched comes back empty rather than failing the rest."""
+def _store_list(params, start, count):
+    """One page of a Steam store list: [(app id, name, small picture)], and whether there is more."""
+    d = _get_json("%s&%s&start=%d&count=%d" % (STEAM_LIST, params, start, count), timeout=12) or {}
+    out = []
+    for it in d.get("items") or []:
+        m = re.search(r"/apps/(\d+)/", it.get("logo") or "")
+        name = (it.get("name") or "").strip()
+        if m and name:
+            out.append((int(m.group(1)), name, it.get("logo")))
+    return out, len(d.get("items") or []) >= count
+
+
+def catalog(list_id="live", start=0, count=CATALOG_PAGE):
+    """A page of the live catalog: {"list", "start", "games", "more", "updated"}. Cached for 30 minutes;
+    a page that can't be fetched comes back empty (and isn't cached) rather than failing."""
+    lists = {x[0]: x for x in CATALOG_LISTS}
+    list_id = list_id if list_id in lists else "live"
+    start, count = max(0, int(start)), max(1, min(100, int(count)))
     now = time.time()
-    if _TRENDING["data"] and now - _TRENDING["at"] < TRENDING_TTL:
-        return _TRENDING["data"]
-    from concurrent.futures import ThreadPoolExecutor
-    live, top = [], []
+    hit = _CATALOG.get((list_id, start, count))
+    if hit and now - hit[0] < CATALOG_TTL:
+        return hit[1]
+    games, more = [], False
     try:
-        ranks = ((_get_json(STEAM_CHARTS, timeout=10) or {}).get("response") or {}).get("ranks") or []
-        ranks = [r for r in ranks if r.get("appid")][:limit + 10]
-        with ThreadPoolExecutor(8) as pool:
-            names = list(pool.map(lambda r: _steam_name(r["appid"]), ranks))
-        for r, name in zip(ranks, names):
-            if name and name.lower() not in _NOT_GAMES:
-                live.append(_steam_card(r["appid"], name, rank=len(live) + 1, players=int(r.get("peak_in_game") or 0)))
-            if len(live) >= limit:
-                break
+        if lists[list_id][2] is None:
+            ranks = [r for r in (((_get_json(STEAM_CHARTS, timeout=10) or {}).get("response") or {}).get("ranks") or [])
+                     if r.get("appid")]
+            part = ranks[start:start + count]
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(8) as pool:
+                names = list(pool.map(lambda r: _steam_name(r["appid"]), part))
+            for r, name in zip(part, names):
+                if name and not _NOT_GAMES.match(name):
+                    games.append(_steam_card(r["appid"], name, rank=r.get("rank") or start + len(games) + 1,
+                                             players=int(r.get("peak_in_game") or 0)))
+            more = start + count < len(ranks)
+        else:
+            rows, more = _store_list(lists[list_id][2], start, count)
+            for n, (aid, name, logo) in enumerate(rows):
+                _NAMES.setdefault(aid, name)
+                if not _NOT_GAMES.match(name):
+                    games.append(_steam_card(aid, name, rank=start + n + 1, capsule=logo or None))
     except Exception as e:
-        log_problem("Trending (most played): %s" % e)
-    try:
-        items = (((_get_json(STEAM_FEATURED, timeout=10) or {}).get("top_sellers") or {}).get("items") or [])
-        seen = set()
-        for it in items:
-            aid, name = it.get("id"), (it.get("name") or "").strip()
-            if not aid or not name or it.get("type", 0) != 0 or aid in seen or name.lower() in _NOT_GAMES:
-                continue
-            seen.add(aid)
-            top.append(_steam_card(aid, name, rank=len(top) + 1))
-            if len(top) >= limit:
-                break
-    except Exception as e:
-        log_problem("Trending (top sellers): %s" % e)
-    data = {"updated": int(now), "sections": [
-        {"id": "live", "title": "Most played right now", "games": live},
-        {"id": "top", "title": "Top sellers", "games": top}]}
-    if live or top:                                   # don't cache a failure: try again next time
-        _TRENDING.update(at=now, data=data)
-    return data
+        log_problem("Catalog (%s): %s" % (list_id, e))
+    page = {"list": list_id, "start": start, "next": start + count, "games": games, "more": more, "updated": int(now)}
+    if games:
+        _CATALOG[(list_id, start, count)] = (now, page)
+    return page
+
+
+def catalog_lists():
+    return [{"id": i, "title": t} for i, t, _ in CATALOG_LISTS]
 
 
 def steam_details(app_id):
