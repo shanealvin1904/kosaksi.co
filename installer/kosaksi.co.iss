@@ -1,5 +1,5 @@
 ; kosaksi.co for Windows: the installer (Inno Setup 6). Built by .github/workflows/build.yml:
-;   iscc /DAppVer=1.6.2 installer\kosaksi.co.iss   ->  installer\Output\kosaksi.co-Setup.exe
+;   iscc /DAppVer=1.7.0 installer\kosaksi.co.iss   ->  installer\Output\kosaksi.co-Setup.exe
 ; Installs for you only, into your own AppData: no admin prompt, and kosaksi.co can update itself there.
 
 #ifndef AppVer
