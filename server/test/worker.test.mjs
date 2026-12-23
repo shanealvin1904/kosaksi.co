@@ -122,7 +122,10 @@ test("profile: bio, top 4 and stats are tidied", async () => {
   assert.equal(me.bio.length, 160);
   assert.deepEqual(me.top4.map(g => g.uid), ["a", "b", "c", "d"]);
   assert.equal(me.top4[1].poster, "");
-  assert.deepEqual(me.stats, { hours: 1235, games: 12, dna: "Ezio" });
+  assert.deepEqual(me.stats, { hours: 1235, games: 12, dna: "Ezio", main: "" });
+  const m2 = (await call("PUT", "/v1/me", { token, body: { stats: { main: "kratos" }, now_playing: { uid: "gow", name: "God of War", main: "<b>" } } })).body.me;
+  assert.equal(m2.stats.main, "kratos");
+  assert.equal(m2.now_playing.main, undefined);                              // not a character id: dropped
 });
 
 test("leaving deletes everything about you", async () => {

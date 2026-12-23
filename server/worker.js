@@ -47,7 +47,8 @@ function gameRef(g) {
   if (!g || typeof g !== "object") return null;
   const uid = text(g.uid, LIMITS.uid), name = text(g.name, LIMITS.name);
   if (!uid || !name) return null;
-  return { uid, name, poster: httpsUrl(g.poster) };
+  const main = /^[a-z0-9_-]{1,40}$/.test(String(g.main || "")) ? String(g.main) : "";
+  return main ? { uid, name, poster: httpsUrl(g.poster), main } : { uid, name, poster: httpsUrl(g.poster) };
 }
 
 function steamId(v) {
@@ -212,7 +213,8 @@ async function updateMe(request, env, me) {
   if ("stats" in b) {
     const s = b.stats || {};
     const st = { hours: Math.max(0, Math.min(1e6, Math.round(Number(s.hours) || 0))),
-                 games: Math.max(0, Math.min(1e5, Math.round(Number(s.games) || 0))), dna: text(s.dna, 60) };
+                 games: Math.max(0, Math.min(1e5, Math.round(Number(s.games) || 0))), dna: text(s.dna, 60),
+                 main: /^[a-z0-9_-]{1,40}$/.test(String(s.main || "")) ? String(s.main) : "" };
     sets.push("stats = ?"); args.push(JSON.stringify(st));
   }
   if ("now_playing" in b) {

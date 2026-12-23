@@ -292,7 +292,8 @@ with sync_playwright() as pw:
     pg.click("#lcPlus")
     check("party size shows on the card", wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("party") or {}).get("size") == [2, 4], 5),
           discord.activity)
-    check("and in the preview", "Ranked (2 of 4)" in pg.inner_text("#pvState"), pg.inner_text("#pvState"))
+    # Discord gets the change before the panel hears back, so give the preview a moment to catch up
+    check("and in the preview", wait(lambda: "Ranked (2 of 4)" in pg.inner_text("#pvState"), 3), pg.inner_text("#pvState"))
     if shots:
         pg.screenshot(path=os.path.join(shots, "4b-live-controls.png"))
     pg.click("#lcHide")
@@ -499,6 +500,47 @@ with sync_playwright() as pw:
             srv.close()
     else:
         print("SKIP Friends against the real server: Node.js 22 isn't installed")
+
+    # 4l. your main: a character you play as, from Character DNA's cast, everywhere or per game
+    pg.click(".nav[data-page=library]"); pg.wait_for_timeout(300)
+    pg.click("#mainChip")
+    pg.wait_for_selector("#mp.on .mp-card", timeout=5000)
+    check("the main picker shows the whole cast", pg.locator("#mp .mp-card").count() == len(app.dna.CHARACTERS))
+    pg.fill("#mpQ", "last of us")
+    check("search by character or game", pg.locator("#mp .mp-card").count() == 1 and "Ellie" in pg.inner_text("#mpBody"))
+    pg.fill("#mpQ", "")
+    pg.dispatch_event("#mpQ", "input")
+    pg.wait_for_timeout(500)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4l-main-picker.png"))
+    pg.click("#mp .mp-card[data-id=ellie]")
+    check("pick a main", wait(lambda: m.cfg.get("main") == "ellie", 4))
+    check("the app shows your main", wait(lambda: pg.inner_text("#mainChipName") == "Ellie", 4)
+          and pg.evaluate("document.body.classList.contains('has-main')"))
+    check("and so does your Discord card", wait(lambda: isinstance(discord.activity, dict) and
+          (discord.activity.get("assets") or {}).get("small_text") == "Main: Ellie · The Last of Us", 6), discord.activity)
+    pg.wait_for_timeout(800)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4m-main-app.png"))
+    pg.evaluate("sel=null; go('customize')")
+    pg.wait_for_selector("#gmNow b", timeout=5000)
+    check("Customize: your main in this game, Ellie until you pick one", "Ellie" in pg.inner_text("#gmNow"))
+    pg.click("#gmPick")
+    pg.wait_for_selector("#mp.on .mp-card", timeout=5000)
+    check("for this game: titled for it, with the whole cast to pick from (GTA VI has no cast member yet)",
+          "YOUR MAIN IN GRAND THEFT AUTO VI" in pg.inner_text("#mpKicker") and "THE CAST" in pg.inner_text("#mpBody")
+          and pg.locator("#mp .mp-card").count() == len(app.dna.CHARACTERS), pg.inner_text("#mpBody")[:120])
+    pg.click("#mp .mp-card[data-id=cj]")
+    check("a main for just this game", wait(lambda: (next((g for g in m.cfg.get("library", []) if g.get("uid") == lib[0]["uid"]), {})
+          .get("main") == "cj") and m.cfg.get("main") == "ellie", 4))
+    check("which is the one on the card while it's live", wait(lambda: isinstance(discord.activity, dict) and
+          ((discord.activity.get("assets") or {}).get("small_text") or "").startswith("Main: CJ"), 6), discord.activity)
+    pg.wait_for_timeout(600)
+    if shots:
+        pg.locator("#gmBox").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4n-main-per-game.png"))
+    m.set_main("", uid=lib[0]["uid"])
+    m.set_main("")                                            # back to no main for the rest of the check
     pg.click(".nav[data-page=library]")
 
     # 5. customise it

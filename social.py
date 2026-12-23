@@ -205,5 +205,6 @@ class Client:
 
     def now_playing(self, game):
         g = {"uid": str(game.get("uid") or game.get("name") or "")[:120], "name": str(game.get("name") or "")[:120],
-             "poster": _https(game.get("custom_image") or game.get("poster"))} if game else None
+             "poster": _https(game.get("custom_image") or game.get("poster")),
+             "main": str(game.get("main") or "")[:40]} if game else None
         self.request("PUT", "/v1/me", {"now_playing": g})

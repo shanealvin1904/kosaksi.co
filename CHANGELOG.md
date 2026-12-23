@@ -9,6 +9,10 @@ Write them for your users: short lines, what they can do now.
 - **Friends.** Join with the Discord login you already have, follow people by their Discord name, and see what they
   play, rate and review in your feed, with who's playing right now at the top. Like their reviews and visit their
   profiles: top 4, hours, Character DNA and diary.
+- **Your main.** Pick the character you play as from the Character DNA cast: Kratos, Ellie, Arthur, Aloy and more.
+  Their emblem goes in the corner of your Discord card ("Main: Ellie"), on your Friends profile and next to your
+  name in friends' feeds, and the app wears it too. Pick a different main for each game in Customize: characters
+  from that game come first.
 - **You choose what's shared.** Your name and picture, your diary, your top 4, your hours and what you're playing
   now (never while it's hidden from Discord). Leave any time from your profile and it's all deleted.
 

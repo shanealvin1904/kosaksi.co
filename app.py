@@ -946,6 +946,46 @@ class PresenceManager:
             return None
         return {"image": link, "text": "Character DNA: %s · %d%%" % (c["name"], d["match"])}
 
+    # -- your main: a video game character you play as, for every game or one per game
+    def main_of(self, g=None):
+        """The character id you main in this game (its own pick first, then your main for everything), or None."""
+        for cid in ((g or {}).get("main"), self.cfg.get("main")):
+            if cid in dna.BY_ID:
+                return cid
+        return None
+
+    def main_badge(self, g):
+        cid = self.main_of(g)
+        if not cid or self.cfg.get("main_badge") is False:
+            return None
+        link = (self.cfg.get("emblem_links") or {}).get(cid)
+        if not link:
+            self._host_emblem(cid)                 # appears on the card once it's hosted
+            return None
+        c = dna.BY_ID[cid]
+        return {"image": link, "text": "Main: %s · %s" % (c["name"], c["game"])}
+
+    def set_main(self, cid, uid=None, badge=None):
+        """Pick your main for every game (uid None) or for one game; empty clears it."""
+        cid = cid if cid in dna.BY_ID else ""
+        with self.lock:
+            if badge is not None:
+                self.cfg["main_badge"] = bool(badge)
+            if uid:
+                for g in self.cfg.get("library", []):
+                    if g.get("uid") == uid:
+                        g["main"] = cid
+                if self.game and self.game.get("uid") == uid:
+                    self.game["main"] = cid
+            else:
+                self.cfg["main"] = cid
+            save_config(self.cfg)
+            if self.game:
+                self._push()
+                self.tell_friends(self.game)
+        self.social.later(self.social.send_profile, {"stats": self.friends_totals()})
+        return dna.card(cid)
+
     def _host_emblem(self, cid):
         """Upload a character's emblem (packed inside the app) to ImgBB once, so Discord can always show it."""
         busy = self.__dict__.setdefault("_emblem_busy", set())
@@ -992,11 +1032,11 @@ class PresenceManager:
         if image:
             assets["large_image"] = image
             assets["large_text"] = _clip(g.get("large_text") or g.get("name"))
-        badge = self.dna_badge()
+        badge = self.main_badge(g) or self.dna_badge()
         if g.get("small_image"):
             assets["small_image"] = g["small_image"]
             assets["small_text"] = _clip(g.get("small_text") or "PC")
-        elif badge:                      # Character DNA in the corner of the poster, if switched on
+        elif badge:                      # your main (or Character DNA) in the corner of the poster                      # Character DNA in the corner of the poster, if switched on
             assets["small_image"], assets["small_text"] = badge["image"], _clip(badge["text"])
         details = self.card_line(g)
         if details:
@@ -1138,7 +1178,7 @@ class PresenceManager:
         rows = self.diary()
         d = dna.character_dna(self.journal.sessions())
         return {"hours": round(sum(x["hours"] for x in rows)), "games": sum(1 for x in rows if x["sessions"]),
-                "dna": d["character"]["name"] if d.get("ready") else ""}
+                "dna": d["character"]["name"] if d.get("ready") else "", "main": self.cfg.get("main") or ""}
 
     def join_friends(self):
         tok = (self.cfg.get("auth") or {}).get("access_token")
@@ -1228,7 +1268,7 @@ class PresenceManager:
         if not self.social.joined:
             return
         self._now_sent = time.time()
-        self.social.later(self.social.now_playing, dict(game) if game and not self.hidden else None)
+        self.social.later(self.social.now_playing, dict(game, main=self.main_of(game) or "") if game and not self.hidden else None)
 
     def set_hidden(self, hidden):
         """Hide the card from Discord (or show it again) without ending the session or its timer."""
@@ -1410,6 +1450,8 @@ class PresenceManager:
             return {
                 "config": {k: self.cfg.get(k) for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge")},
                 "dna_badge": self.dna_badge(),
+                "main": dna.card(self.cfg.get("main")), "main_badge": self.cfg.get("main_badge") is not False,
+                "main_now": dna.card(self.main_of(self.game)) if self.game else None,
                 "community_posters": bool(games_db.sgdb_key_for(self.cfg.get("sgdb_key", ""))),
                 "gif_search": bool(games_db.BUILT_IN_KLIPY_KEY),
                 "edition": edition.state(self.cfg),
@@ -1623,6 +1665,12 @@ class Handler(BaseHTTPRequestHandler):
                                        if time.localtime(s["start"]).tm_year == year])
                 review["dna"] = d.get("character") if d.get("ready") else None
             self._json(review)
+        elif u.path == "/api/characters":
+            game = (q.get("game") or [""])[0][:120]
+            sug = dna.suggested(game)
+            chars = [dna.card(c["id"]) for c in dna.CHARACTERS]
+            self._json({"characters": sorted(chars, key=lambda c: (c["id"] not in sug, c["name"])), "suggested": sug,
+                        "main": manager.cfg.get("main") or ""})
         elif u.path == "/api/diary":
             self._json({"entries": manager.diary(), "top4": manager.top4()})
         elif u.path == "/api/social":
@@ -1857,6 +1905,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "entry": manager.save_entry(data)})
             except ValueError as e:
                 self._json({"ok": False, "error": str(e)}, 400)
+        elif path == "/api/main":
+            self._json({"ok": True, "main": manager.set_main(str(data.get("id") or ""), data.get("uid") or None,
+                                                             data.get("badge"))})
         elif path == "/api/diary/top4":
             self._json({"ok": True, "top4": manager.set_top4(data.get("uids"))})
         elif path.startswith("/api/social/"):

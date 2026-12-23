@@ -3922,3 +3922,64 @@ class TestFriends(Base):
                 self.m.join_friends()
             self.assertEqual(e.exception.status, 503)
             self.assertEqual(self.m.save_entry({"uid": "a", "name": "A", "rating": 5})["rating"], 5)
+
+
+class TestMains(Base):
+    """Your main: a Character DNA character you play as, for every game or one per game."""
+
+    def setUp(self):
+        super().setUp()
+        self.m.cfg["emblem_links"] = {"kratos": "https://i.ibb.co/k/kratos.png", "ellie": "https://i.ibb.co/e/ellie.png"}
+
+    def test_suggested_from_the_game(self):
+        self.assertIn("kratos", dna.suggested("God of War Ragnarök"))
+        self.assertEqual(dna.suggested(""), [])
+        self.assertEqual(dna.card("kratos")["game"], "God of War")
+        self.assertIsNone(dna.card("nobody"))
+
+    def test_your_main_on_the_discord_card(self):
+        self.m.set_main("kratos")
+        self.m.start(self.game())
+        a = self.discord.activity["assets"]
+        self.assertEqual((a["small_image"], a["small_text"]), ("https://i.ibb.co/k/kratos.png", "Main: Kratos · God of War"))
+        self.m.set_main("kratos", badge=False)                       # kept as your main, off the card
+        self.assertNotIn("small_image", self.discord.activity["assets"])
+        self.assertEqual(self.m.state()["main"]["name"], "Kratos")
+
+    def test_a_main_per_game_wins_and_is_remembered(self):
+        g = self.game()
+        self.m.cfg["library"] = [dict(g)]
+        self.m.set_main("kratos")
+        self.m.start(g)
+        self.m.set_main("ellie", uid=g["uid"])
+        self.assertEqual(self.discord.activity["assets"]["small_text"], "Main: Ellie · The Last of Us")
+        self.assertEqual(self.m.cfg["library"][0]["main"], "ellie")
+        self.assertEqual(self.m.cfg["main"], "kratos")                  # everywhere else you're still Kratos
+        self.m.set_main("", uid=g["uid"])
+        self.assertEqual(self.discord.activity["assets"]["small_text"], "Main: Kratos · God of War")
+
+    def test_unknown_characters_and_your_own_badge(self):
+        self.assertIsNone(self.m.set_main("not-a-character"))
+        self.assertEqual(self.m.cfg["main"], "")
+        self.m.set_main("kratos")
+        self.m.start(self.game(small_image="https://me/badge.png"))
+        self.assertEqual(self.discord.activity["assets"]["small_image"], "https://me/badge.png")   # yours comes first
+
+    def test_api(self):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        old, app.manager = getattr(app, "manager", None), self.m
+        self.addCleanup(setattr, app, "manager", old)
+        url = "http://127.0.0.1:%d" % srv.server_address[1]
+        hdr = {"Content-Type": "application/json"}
+        with urllib.request.urlopen(urllib.request.Request(url + "/api/characters?game=" + urllib.parse.quote("The Last of Us Part I"),
+                                                           headers=hdr)) as r:
+            j = json.loads(r.read())
+        self.assertEqual(len(j["characters"]), len(dna.CHARACTERS))
+        self.assertEqual(j["characters"][0]["id"], "ellie")              # this game's own character comes first
+        req = urllib.request.Request(url + "/api/main", data=json.dumps({"id": "ellie"}).encode(), headers=hdr, method="POST")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(json.loads(r.read())["main"]["name"], "Ellie")
+        self.assertEqual(self.m.cfg["main"], "ellie")
