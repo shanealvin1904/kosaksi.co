@@ -1258,6 +1258,8 @@ class PresenceManager:
             self.started_at = None
             self.started_by_auto = False
             self.moment = None
+            self.hidden = False               # "Hide from Discord" is for this session: the next game shows again
+            self.away_paused = False
             self.journal.end()
             self.tell_friends(None)
             if self.ipc:
