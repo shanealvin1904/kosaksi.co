@@ -155,7 +155,13 @@ jobs:
       - name: Make .dmg
         run: |
           mkdir dmg && cp -R dist/kosaksi.co.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "kosaksi.co" -srcfolder dmg -ov -format UDZO "kosaksi.co-mac-${{ matrix.arch }}.dmg"
+          # GitHub's Macs sometimes answer "hdiutil: create failed - Resource busy" (the disk is briefly held by
+          # macOS itself); trying again a few seconds later works, so try up to 5 times before giving up.
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname "kosaksi.co" -srcfolder dmg -ov -format UDZO "kosaksi.co-mac-${{ matrix.arch }}.dmg" && break
+            echo "hdiutil failed (try $i), trying again"; sleep $((i * 5))
+          done
+          test -s "kosaksi.co-mac-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: kosaksi.co-mac-${{ matrix.arch }}
