@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.path.expanduser("~"), ".cache", "ms-playwright"))
 os.environ.setdefault("KOSAKSI_ROADMAP_URL", "http://127.0.0.1:9/roadmap.json")   # use the list built into the app
 import test_kosaksi as T                    # sets up temp folders + fake answers
+import social
+import social_server
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer
 
@@ -399,6 +401,104 @@ with sync_playwright() as pw:
         import base64 as _b64
         with open(os.path.join(shots, "4d-year-card.png"), "wb") as f:
             f.write(_b64.b64decode(_saved[0][1].split(",", 1)[1]))
+    pg.click(".nav[data-page=library]")
+
+    # 4g. Diary: rate, heart and review what you've played (works with no Friends server)
+    os.environ.pop("KOSAKSI_SOCIAL_URL", None)
+    pg.click(".nav[data-page=diary]")
+    pg.wait_for_selector("#diList .di-row", timeout=5000)
+    check("Diary lists the games you've played", lib[0]["name"] in pg.inner_text("#diList"), pg.inner_text("#diList")[:200])
+    row = pg.locator("#diList .di-row", has_text=lib[0]["name"]).first
+    row.locator("[data-act=review]").click()
+    pg.wait_for_selector("#rv.on", timeout=3000)
+    star = pg.locator("#rvStars i").nth(4)                       # the 5th star, left half: 4½ stars
+    box = star.bounding_box()
+    pg.mouse.click(box["x"] + box["width"] * 0.25, box["y"] + box["height"] / 2)
+    check("half stars: the left half of the 5th star is 4½", pg.locator("#rvStars i.on").count() == 4
+          and pg.locator("#rvStars i.half").count() == 1)
+    pg.click("#rvHeart")
+    pg.fill("#rvText", "Vice City never looked this good.")
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4g-review.png"))
+    pg.click("#rvSave")
+    check("the rating, heart and review are kept", wait(lambda: (m.cfg.get("diary") or {}).get(lib[0]["uid"], {}).get("rating") == 9
+          and m.cfg["diary"][lib[0]["uid"]]["liked"] and "Vice City" in m.cfg["diary"][lib[0]["uid"]]["review"], 4),
+          (m.cfg.get("diary") or {}).get(lib[0]["uid"]))
+    pg.wait_for_timeout(300)
+    pg.locator("#diList .di-row", has_text=lib[0]["name"]).first.locator("[data-act=pin]").click()
+    check("pinned to your top 4", wait(lambda: pg.locator("#diTop .slot.full").count() == 1, 3))
+    pg.click("#diFilter .chip[data-f=reviewed]")
+    check("filters: only reviewed games", pg.locator("#diList .di-row").count() == 1)
+    pg.click("#diFilter .chip[data-f=all]")
+    pg.wait_for_timeout(600)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4h-diary.png"))
+    pg.click(".nav[data-page=friends]")
+    pg.wait_for_timeout(500)
+    check("Friends says it's coming soon while there's no server", "coming soon" in pg.inner_text("#frBox"))
+
+    # 4i. Friends, against the real server (server/worker.js) running on this computer
+    if social_server.node():
+        ME = {"id": "100000000000000001", "username": "shane", "global_name": "Shane", "avatar": None}
+        SHIVA = {"id": "100000000000000002", "username": "shiva", "global_name": "Shiva", "avatar": None}
+        srv = social_server.SocialServer({m.cfg["auth"]["access_token"]: ME, "shiva-token": SHIVA})
+        os.environ["KOSAKSI_SOCIAL_URL"] = srv.url
+        try:
+            shiva = social.Client({}, lambda: None)
+            shiva.join("shiva-token")
+            shiva.request("PUT", "/v1/logs/steam%3A1145360", {"name": "Hades", "poster": "https://cdn/hades.jpg", "rating": 9,
+                                                              "liked": True, "review": "One more run. Always one more run.", "hours": 61})
+            shiva.request("PUT", "/v1/logs/steam%3A367520", {"name": "Hollow Knight", "rating": 10, "hours": 40})
+            shiva.request("PUT", "/v1/me", {"bio": "Roguelikes and long nights.", "top4": [{"uid": "steam:1145360", "name": "Hades",
+                          "poster": "https://cdn/hades.jpg"}], "stats": {"hours": 412, "games": 23, "dna": "Zagreus"},
+                          "now_playing": {"uid": "steam:2868840", "name": "Slay the Spire 2", "poster": "https://cdn/sts2.jpg"}})
+            pg.click(".nav[data-page=diary]"); pg.click(".nav[data-page=friends]")
+            pg.wait_for_selector("#frJoin", timeout=5000)
+            check("Friends explains what joining shares", "Join with Discord" in pg.inner_text("#frBox")
+                  and "never while it's hidden" in pg.inner_text("#frBox"))
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4i-friends-join.png"))
+            pg.click("#frJoin")
+            check("joining uses the Discord login you already have", wait(lambda: m.social.joined, 5))
+            pg.wait_for_selector("#frQ", timeout=5000)
+            pg.fill("#frQ", "shiv")
+            pg.wait_for_selector("#frRes [data-follow]", timeout=5000)
+            pg.click("#frRes [data-follow]")
+            check("follow someone by their Discord name", wait(lambda: shiva.request("GET", "/v1/me")["followers"] == 1, 4))
+            check("your diary was shared when you joined", wait(lambda: any(
+                l["review"] == "Vice City never looked this good." for l in
+                shiva.request("GET", "/v1/users/" + ME["id"])["logs"]), 6))
+            pg.click(".fr-tabs .chip[data-t=feed]")
+            pg.wait_for_selector("#frBody .fr-item", timeout=5000)
+            txt = pg.inner_text("#frBody")
+            check("the feed shows their review and stars", "One more run" in txt and "Hades" in txt, txt[:300])
+            check("and what they're playing now", "Slay the Spire 2" in txt and "LIVE" in txt)
+            pg.locator("#frBody [data-like]").first.click()
+            check("like a review", wait(lambda: any(l["likes"] == 1 for l in shiva.request("GET", "/v1/me")["logs"]), 4))
+            pg.wait_for_timeout(700)
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4j-friends-feed.png"))
+            pg.locator("#frBody [data-user]").first.click()
+            pg.wait_for_selector(".fr-pp .head", timeout=5000)
+            txt = pg.inner_text("#frBody")
+            check("their profile: top 4, totals, bio, diary", "Roguelikes and long nights." in txt and "412" in txt
+                  and "Hollow Knight" in txt and pg.locator(".fr-pp .grid4 div[title]").count() == 1, txt[:300])
+            pg.wait_for_timeout(600)
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4k-friends-profile.png"))
+            check("friends see what you're playing", wait(lambda: any(
+                u["id"] == ME["id"] for u in (shiva.request("PUT", "/v1/follows/" + ME["id"]) and shiva.request("GET", "/v1/feed"))["playing"]), 4))
+            pg.click(".fr-tabs .chip[data-t=me]")
+            pg.wait_for_selector("#frLeave", timeout=5000)
+            pg.once("dialog", lambda d: d.accept())
+            pg.click("#frLeave")
+            check("leave Friends deletes you there", wait(lambda: not m.social.joined
+                  and not shiva.request("GET", "/v1/search?q=shane")["users"], 5))
+        finally:
+            os.environ.pop("KOSAKSI_SOCIAL_URL", None)
+            srv.close()
+    else:
+        print("SKIP Friends against the real server: Node.js 22 isn't installed")
     pg.click(".nav[data-page=library]")
 
     # 5. customise it

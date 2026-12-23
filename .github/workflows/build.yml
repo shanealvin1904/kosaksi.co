@@ -32,6 +32,11 @@ jobs:
           V=$(python -c "import re;print(re.search(r'APP_VERSION = \"([^\"]+)\"', open('app.py').read()).group(1))")
           if [ "v$V" != "${GITHUB_REF_NAME}" ]; then echo "::error::Tag ${GITHUB_REF_NAME} but app.py says $V. Change APP_VERSION first."; exit 1; fi
           python tools/release_notes.py "$V" > /dev/null
+      - name: Node 22 for the Friends server (its own tests, and the app's tests that talk to it)
+        run: echo "KOSAKSI_NODE=$(npx -y node@22.24.0 -p process.execPath)" >> "$GITHUB_ENV"
+      - name: Friends server tests
+        working-directory: server
+        run: '"$KOSAKSI_NODE" --experimental-sqlite --no-warnings --test test/*.test.mjs'
       - name: Unit tests
         run: |
           pip install -r requirements-test.txt

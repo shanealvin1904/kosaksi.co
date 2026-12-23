@@ -1,0 +1,11 @@
+{
+  "name": "kosaksi-social",
+  "private": true,
+  "type": "module",
+  "description": "kosaksi.co social: follows, diary and friends feed (Cloudflare Worker + D1)",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "node dev.mjs"
+  },
+  "engines": { "node": ">=22.13" }
+}

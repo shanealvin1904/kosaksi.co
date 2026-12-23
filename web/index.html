@@ -126,6 +126,75 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 .moment i{position:absolute;inset:-1px;border-radius:16px;border:1px solid #fff;animation:mRing 1.6s ease-out 1 both;pointer-events:none}
 @keyframes mRing{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.moment{transition:opacity .2s}.moment i{animation:none;display:none}}
+/* ================= Diary + Friends: a Letterboxd for your games (black and white) ================= */
+.stars{display:inline-flex;gap:1px;font-size:15px;line-height:1;letter-spacing:0;color:#fff;white-space:nowrap}
+.stars i{font-style:normal;width:1em;text-align:center;opacity:.18}
+.stars i.on{opacity:1}
+.stars i.half{opacity:1;background:linear-gradient(90deg,#fff 50%,rgba(255,255,255,.2) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stars.edit{cursor:pointer;font-size:20px}.stars.edit i{transition:opacity .12s}
+.heart{background:none;border:0;color:#fff;opacity:.25;cursor:pointer;font-size:17px;padding:2px 4px;line-height:1}
+.heart.on{opacity:1}
+.di-top{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:560px;margin:10px 0 30px}
+.di-top .slot{position:relative;aspect-ratio:2/3;border-radius:10px;border:1px dashed rgba(255,255,255,.22);background:#0b0b0d center/cover no-repeat;
+  display:grid;place-items:center;font-size:11px;opacity:.9;color:rgba(255,255,255,.45);text-align:center;padding:8px}
+.di-top .slot.full{border:1px solid rgba(255,255,255,.12);color:transparent}
+.di-top .slot button{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;display:none}
+.di-top .slot.full:hover button{display:block}
+.di-month{font:600 11px Inter;letter-spacing:.22em;text-transform:uppercase;opacity:.5;margin:26px 0 8px}
+.di-row{display:grid;grid-template-columns:44px 46px 1fr auto auto auto;gap:14px;align-items:center;padding:10px 6px;border-top:1px solid rgba(255,255,255,.07);animation:trIn .35s ease both}
+.di-row .day{font:700 22px "Space Grotesk",Inter,sans-serif;opacity:.85;text-align:center}
+.di-row .pi{width:46px;height:69px;border-radius:6px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.08)}
+.di-row b{display:block;font-size:14px}.di-row small{font-size:12px;opacity:.55}
+.di-row .rv{font-size:12px;opacity:.7;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.di-row .acts{display:flex;gap:6px}
+.di-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.di-filter .chip.on,.fr-tabs .chip.on{background:#fff;color:#000;border-color:#fff}
+.rvsheet .rvhead{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}
+.rvsheet .pi{flex:0 0 92px;height:138px;border-radius:10px;background:#151518 center/cover no-repeat}
+.rvsheet textarea{width:100%;min-height:130px;resize:vertical;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;color:inherit;padding:12px 14px;font:inherit;font-size:14px;outline:none}
+.rvsheet textarea:focus{border-color:rgba(255,255,255,.4)}
+.fr-hero{padding:24px 0 10px}.fr-hero h1{margin:0}
+.fr-join{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-items:center;padding:28px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.025)}
+.fr-join ul{margin:12px 0 18px;padding-left:18px;font-size:13px;line-height:1.75;opacity:.8}
+.fr-join .mock{display:flex;flex-direction:column;gap:10px}
+.fr-join .mock div{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85}
+.fr-tabs{display:flex;gap:8px;margin:6px 0 20px}
+.av{width:36px;height:36px;border-radius:50%;flex:none;background:#26262c center/cover no-repeat;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;border:1px solid rgba(255,255,255,.12)}
+.av.lg{width:84px;height:84px;font-size:32px}
+.fr-now{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 18px}
+.fr-now .np{flex:0 0 120px;cursor:pointer}
+.fr-now .np .pi{position:relative;aspect-ratio:2/3;border-radius:10px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-now .np .pi .av{position:absolute;left:8px;bottom:8px;width:30px;height:30px;font-size:12px;border:2px solid #000}
+.fr-now .np .pi i{position:absolute;top:8px;left:8px;font:700 9px Inter;letter-spacing:.14em;background:#fff;color:#000;padding:3px 6px;border-radius:5px;font-style:normal}
+.fr-now .np b{display:block;font-size:12px;margin-top:7px}.fr-now .np small{font-size:11px;opacity:.55}
+.fr-item{display:grid;grid-template-columns:36px 1fr 62px;gap:14px;padding:16px 4px;border-top:1px solid rgba(255,255,255,.07);animation:trIn .35s ease both}
+.fr-item .who{font-size:13px;opacity:.75}.fr-item .who a,.fr-pp a{color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.fr-item h4{margin:3px 0 4px;font:700 16px "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+.fr-item p{margin:6px 0 8px;font-size:13.5px;line-height:1.55;opacity:.9;white-space:pre-wrap;word-break:break-word}
+.fr-item .pi{width:62px;height:93px;border-radius:7px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.08)}
+.fr-item .meta{display:flex;gap:12px;align-items:center;font-size:12px;opacity:.6}
+.likeb{background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:12px;padding:0;opacity:.9}
+.likeb.on{color:#fff;opacity:1;font-weight:600}
+.fr-search{width:100%;max-width:440px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:11px 18px;font:inherit;outline:none;margin-bottom:14px}
+.fr-person{display:flex;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid rgba(255,255,255,.07)}
+.fr-person>div{flex:1;cursor:pointer}.fr-person b{display:block;font-size:14px}.fr-person small{font-size:12px;opacity:.55}
+.btn.follow.on{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.fr-pp .head{display:flex;gap:20px;align-items:center;margin:8px 0 18px}
+.fr-pp .head h2{margin:0;font:700 28px "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.fr-pp .head small{opacity:.55}
+.fr-pp .nums{display:flex;gap:26px;margin:0 0 22px}
+.fr-pp .nums div b{display:block;font:700 22px "Space Grotesk",Inter,sans-serif}.fr-pp .nums div small{font-size:11px;letter-spacing:.14em;opacity:.5}
+.fr-pp .bio{font-size:14px;opacity:.85;margin:-6px 0 18px;max-width:560px;white-space:pre-wrap}
+.fr-pp .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:520px;margin:8px 0 26px}
+.fr-pp .grid4 div{aspect-ratio:2/3;border-radius:9px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-pp .logs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px}
+.fr-pp .logs .lg .pi{aspect-ratio:2/3;border-radius:8px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-pp .logs .lg .stars{font-size:12px;margin-top:6px}.fr-pp .logs .lg small{display:block;font-size:11px;opacity:.6;margin-top:3px}
+.fr-pp .np-line{display:inline-flex;gap:8px;align-items:center;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);margin:0 0 18px}
+.fr-pp .np-line i{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.6s ease infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (max-width:1100px){.fr-join{grid-template-columns:1fr}.di-row{grid-template-columns:36px 40px 1fr auto}.di-row .acts{grid-column:3/-1}}
+@media (prefers-reduced-motion:reduce){.di-row,.fr-item{animation:none}.fr-pp .np-line i{animation:none}}
 .catbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .catbar input{margin-left:auto;min-width:220px;flex:0 1 300px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
   color:inherit;border-radius:999px;padding:10px 16px;font:inherit;outline:none}
@@ -1017,6 +1086,8 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     <button class="nav" data-page="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trending</span></button>
     <button class="nav" data-page="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Discover</span></button>
     <button class="nav" data-page="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Customize</span></button>
+    <button class="nav" data-page="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h4"/></svg><span>Diary</span></button>
+    <button class="nav" data-page="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.3c2.6.2 4.4 2 5 4.7"/></svg><span>Friends</span></button>
     <button class="nav" data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span>Stats</span></button>
     <button class="nav" data-page="dna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10"/><path d="M8.5 5h7M10 9h4M10 15h4M8.5 19h7"/></svg><span>Character DNA</span></button>
     <button class="nav" data-page="updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/><path d="M12 8v5l3 2"/></svg><span>Updates</span><i class="udot" id="uDot"></i></button>
@@ -1170,6 +1241,19 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     </section>
 
     <!-- SETTINGS -->
+    <section class="page" id="p-diary">
+      <h1>Your <span>diary</span></h1>
+      <p class="sub">Every game you've played. Rate it, heart it, say something about it.</p>
+      <label class="f" style="margin:18px 0 0">Your top 4 <span class="hint">· on your profile for friends to see</span></label>
+      <div class="di-top" id="diTop"></div>
+      <div class="di-filter" id="diFilter"><span class="chip on" data-f="all">All</span><span class="chip" data-f="rated">Rated</span><span class="chip" data-f="liked">Hearts</span><span class="chip" data-f="reviewed">Reviews</span><span class="chip" data-f="todo">Not rated yet</span></div>
+      <div id="diList"><div class="empty"><span class="spin"></span></div></div>
+    </section>
+
+    <section class="page" id="p-friends">
+      <div id="frBox"><div class="empty"><span class="spin"></span></div></div>
+    </section>
+
     <section class="page" id="p-stats">
       <h1><span>Playtime stats</span></h1>
       <p class="sub">Every session kosaksi.co shows on your profile, added up.</p>
@@ -1380,6 +1464,16 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     </section>
   </div>
 </div>
+<div class="modal" id="rv"><div class="sheet rvsheet" style="width:min(560px,100%)" role="dialog" aria-modal="true" aria-labelledby="rvName">
+  <button class="btn sm" id="rvClose" style="position:absolute;top:16px;right:16px" aria-label="Close">✕</button>
+  <div class="rvhead"><div class="pi" id="rvPoster"></div><div><small class="hint" style="letter-spacing:.18em">I PLAYED…</small>
+    <h2 id="rvName" style="font-family:'Space Grotesk';font-size:24px;margin:4px 0 10px"></h2>
+    <div style="display:flex;gap:12px;align-items:center"><span class="stars edit" id="rvStars" aria-label="Your rating"></span><button class="heart" id="rvHeart" type="button" aria-label="Heart it">♥</button></div>
+    <small class="hint" id="rvHours"></small></div></div>
+  <textarea id="rvText" maxlength="2000" placeholder="Add a review…"></textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:14px"><button class="btn primary" id="rvSave" type="button">Save</button>
+    <span class="hint" id="rvShare"></span></div>
+</div></div>
 <div class="modal" id="ag"><div class="sheet" style="width:min(760px,100%)">
   <button class="btn sm" id="agClose" style="position:absolute;top:16px;right:16px">✕</button>
   <h2 style="font-family:'Space Grotesk';font-size:24px">Add a <span style="color:var(--accent)">game</span></h2>
@@ -1726,7 +1820,7 @@ if(!store("themeV2")){ if(!store("theme") || store("theme")==="Vice City") store
 applyTheme(store("theme")||"kosaksi");
 
 /* ---------- nav ---------- */
-function go(p){if(p==="settings")momentsSettings();if(p==="year")yearOpen();if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
+function go(p){if(p==="diary")diaryOpen();if(p==="friends")friendsOpen();if(p==="settings")momentsSettings();if(p==="year")yearOpen();if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
 $$(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
 
 /* ---------- state polling ---------- */
@@ -2115,6 +2209,157 @@ $("#s_moments").onchange=async()=>{ await api("/api/config",{moments_mode:$("#s_
   $("#s_momentMin").style.display = $("#s_moments").value==="card" ? "" : "none";
   toast({card:"Milestones show here and on your Discord card.",app:"Milestones show here only.",off:"No more milestone moments."}[$("#s_moments").value]); refresh(); };
 $("#s_momentMin").onchange=async()=>{ await api("/api/config",{moment_minutes:+$("#s_momentMin").value}); toast("A milestone stays on your card for "+$("#s_momentMin").value+" minutes."); };
+
+/* ---------- Diary: rate (half a star to 5), heart and review every game you've played ---------- */
+let DI={entries:[],top4:[],filter:"all"}, RV=null;
+function starsHTML(r, edit){ r=+r||0; let h=""; for(let i=1;i<=5;i++){ const c = r>=i*2 ? "on" : r===i*2-1 ? "half" : ""; h+=`<i class="${c}" data-i="${i}">★</i>`; } return h; }
+function starsText(r){ r=+r||0; return "★".repeat(Math.floor(r/2))+(r%2?"½":""); }
+function ago(t){ const s=Math.max(1,Math.floor(Date.now()/1000-t)); return s<60?"just now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":s<86400*30?Math.floor(s/86400)+"d":new Date(t*1000).toLocaleDateString([], {day:"numeric",month:"short"}); }
+function starPick(el, set){ /* half stars: the left half of a star is half of it */
+  const val=e=>{ const i=e.target.closest("i"); if(!i) return null; const r=i.getBoundingClientRect(); return (+i.dataset.i)*2-((e.clientX-r.left)<r.width/2?1:0); };
+  el.onmousemove=e=>{ const v=val(e); if(v!==null) el.innerHTML=starsHTML(v); };
+  el.onmouseleave=()=>el.innerHTML=starsHTML(RV?RV.rating:0);
+  el.onclick=e=>{ const v=val(e); if(v===null) return; set(RV && RV.rating===v ? 0 : v); };
+}
+async function diaryOpen(){
+  try{ const j=await api("/api/diary"); DI.entries=j.entries; DI.top4=j.top4; }catch(e){ $("#diList").innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
+  diaryRender();
+}
+function diaryRender(){
+  $("#diTop").innerHTML=[0,1,2,3].map(i=>{ const g=DI.top4[i];
+    return g ? `<div class="slot full" style="background-image:url('${esc(imgVia(g.poster))}')" title="${esc(g.name)}">${esc(g.name)}<button data-un="${esc(g.uid)}" aria-label="Take ${esc(g.name)} out of your top 4">✕</button></div>`
+             : `<div class="slot">Pin a game with ☆ below</div>`; }).join("");
+  const f=DI.filter, rows=DI.entries.filter(e=> f==="rated"?e.rating : f==="liked"?e.liked : f==="reviewed"?e.review : f==="todo"?!e.rating : true);
+  if(!DI.entries.length){ $("#diList").innerHTML=`<div class="box"><b>Your diary fills in as you play.</b><p class="hint" style="margin:6px 0 0">Every game kosaksi.co shows on Discord lands here, ready to rate.</p></div>`; return; }
+  if(!rows.length){ $("#diList").innerHTML=`<p class="hint">Nothing here yet.</p>`; return; }
+  let month="", html="";
+  rows.forEach((e,i)=>{ const t=Math.max(e.last,e.updated)*1000, d=new Date(t), m=d.toLocaleDateString([], {month:"long",year:"numeric"});
+    if(m!==month){ month=m; html+=`<div class="di-month">${esc(m)}</div>`; }
+    const pinned=DI.top4.some(g=>g.uid===e.uid);
+    html+=`<div class="di-row" style="animation-delay:${Math.min(i,12)*30}ms" data-uid="${esc(e.uid)}"><div class="day">${d.getDate()}</div>
+      <div class="pi" style="background-image:url('${esc(imgVia(e.poster))}')"></div>
+      <div><b>${esc(e.name)}</b><small>${e.hours?e.hours+"h · "+e.sessions+" session"+(e.sessions===1?"":"s"):"Not played with kosaksi.co yet"}</small>${e.review?`<div class="rv">${esc(e.review)}</div>`:""}</div>
+      <span class="stars" title="${e.rating?starsText(e.rating):"Not rated"}">${starsHTML(e.rating)}</span>
+      <button class="heart ${e.liked?"on":""}" data-act="heart" aria-label="Heart">♥</button>
+      <div class="acts"><button class="btn sm" data-act="review">${e.review||e.rating?"Edit":"Rate / review"}</button>
+        <button class="btn sm" data-act="pin" title="${pinned?"In your top 4":"Pin to your top 4"}" aria-label="Top 4">${pinned?"★":"☆"}</button></div></div>`; });
+  $("#diList").innerHTML=html;
+}
+$("#diFilter").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; DI.filter=c.dataset.f; $$("#diFilter .chip").forEach(x=>x.classList.toggle("on",x===c)); diaryRender(); };
+$("#diTop").onclick=e=>{ const b=e.target.closest("[data-un]"); if(!b) return; setTop4(DI.top4.map(g=>g.uid).filter(u=>u!==b.dataset.un)); };
+async function setTop4(uids){ try{ const j=await api("/api/diary/top4",{uids}); DI.top4=j.top4; diaryRender(); }catch(e){ toast(e.message,true); } }
+async function saveEntry(e, changes, quiet){
+  Object.assign(e, changes);
+  try{ const j=await api("/api/diary",{uid:e.uid,name:e.name,poster:e.poster,steam_id:e.steam_id,rating:e.rating,liked:e.liked,review:e.review});
+    Object.assign(e, j.entry); if(!quiet) toast(FR.joined ? "Saved. Your friends can see it." : "Saved to your diary."); }
+  catch(err){ toast(err.message,true); }
+  diaryRender();
+}
+$("#diList").onclick=e=>{ const b=e.target.closest("[data-act]"); if(!b) return; const uid=b.closest(".di-row").dataset.uid, en=DI.entries.find(x=>x.uid===uid); if(!en) return;
+  if(b.dataset.act==="heart") saveEntry(en,{liked:!en.liked},true);
+  else if(b.dataset.act==="pin"){ const cur=DI.top4.map(g=>g.uid); if(cur.includes(uid)) setTop4(cur.filter(u=>u!==uid));
+    else if(cur.length>=4) toast("Your top 4 is full. Take one out first (✕ on its poster).",true); else setTop4([...cur,uid]); }
+  else rvOpen(en); };
+function rvOpen(en){
+  RV={...en}; $("#rvName").textContent=en.name; $("#rvPoster").style.backgroundImage=en.poster?`url("${imgVia(en.poster)}")`:"";
+  $("#rvText").value=en.review||""; $("#rvStars").innerHTML=starsHTML(en.rating); $("#rvHeart").classList.toggle("on",!!en.liked);
+  $("#rvHours").textContent = en.hours ? `${en.hours} hours over ${en.sessions} session${en.sessions===1?"":"s"}` : "";
+  $("#rvShare").textContent = FR.joined ? "Your friends see this in their feed." : "Kept on this computer. Join Friends to share it.";
+  $("#rv").classList.add("on"); setTimeout(()=>$("#rvText").focus(),50);
+}
+starPick($("#rvStars"), v=>{ RV.rating=v; $("#rvStars").innerHTML=starsHTML(v); });
+$("#rvHeart").onclick=()=>{ RV.liked=!RV.liked; $("#rvHeart").classList.toggle("on",RV.liked); };
+$("#rvClose").onclick=()=>$("#rv").classList.remove("on");
+$("#rv").onclick=e=>{ if(e.target.id==="rv") $("#rv").classList.remove("on"); };
+$("#rvSave").onclick=async()=>{ const en=DI.entries.find(x=>x.uid===RV.uid)||RV; $("#rv").classList.remove("on");
+  await saveEntry(en,{rating:RV.rating,liked:RV.liked,review:$("#rvText").value.trim()}); };
+
+/* ---------- Friends: follow people, see what they play, rate and review ---------- */
+let FR={available:false,joined:false,me:null,tab:"feed",view:null};
+function avHTML(u, big){ const ini=esc(((u&&(u.display_name||u.username))||"?").trim().charAt(0).toUpperCase());
+  return u&&u.avatar ? `<div class="av ${big?"lg":""}" style="background-image:url('${esc(imgVia(u.avatar))}')"></div>` : `<div class="av ${big?"lg":""}">${ini}</div>`; }
+async function friendsOpen(){
+  try{ Object.assign(FR, await api("/api/social")); }catch(e){}
+  friendsRender();
+}
+function frHead(sub){ return `<div class="fr-hero"><h1>Your <span>friends</span></h1><p class="sub" style="margin:6px 0 0">${sub}</p></div>`; }
+function friendsRender(){
+  const box=$("#frBox");
+  if(!FR.available){ box.innerHTML=frHead("Follow your friends: see what they play, rate and review.")+
+    `<div class="box"><b>Friends is coming soon.</b><p class="hint" style="margin:6px 0 0">Your diary already works: rate, heart and review your games in Diary, and they'll be ready to share the day Friends opens.</p></div>`; return; }
+  if(!FR.joined){ box.innerHTML=frHead("Follow your friends: see what they play, rate and review.")+`<div class="fr-join"><div>
+      <h2 style="margin:0;font:700 26px 'Space Grotesk',Inter,sans-serif">Join with Discord</h2>
+      <ul><li>Uses the Discord login you already have. No new account, no password.</li>
+        <li>Shared: your Discord name and picture, your diary ratings, hearts and reviews, your top 4, your hours, and the game you're playing now (never while it's hidden).</li>
+        <li>People follow you by your Discord name. Leave any time and everything is deleted.</li></ul>
+      <button class="btn primary" id="frJoin" type="button">Join Friends</button></div>
+      <div class="mock"><div>${avHTML({username:"shiva"})}<span><b>shiva</b> rated Hades ★★★★½</span></div>
+        <div>${avHTML({username:"anto"})}<span><b>anto</b> is playing Slay the Spire 2</span></div>
+        <div>${avHTML({username:"you"})}<span><b>you</b> ♥ Silksong · “worth every hour”</span></div></div></div>`;
+    $("#frJoin").onclick=async e=>{ const b=e.currentTarget; b.innerHTML='<span class="spin"></span>';
+      try{ const j=await api("/api/social/join",{}); FR.joined=true; FR.me=j.me; toast("You're on Friends. Find people you know in Find people."); FR.tab="find"; friendsRender(); }
+      catch(err){ toast(err.message,true); b.textContent="Join Friends"; } };
+    return; }
+  box.innerHTML=frHead("What your friends play, rate and review.")+
+    `<div class="fr-tabs"><span class="chip ${FR.tab==="feed"?"on":""}" data-t="feed">Feed</span><span class="chip ${FR.tab==="find"?"on":""}" data-t="find">Find people</span><span class="chip ${FR.tab==="me"?"on":""}" data-t="me">Your profile</span></div><div id="frBody"><div class="empty"><span class="spin"></span></div></div>`;
+  $(".fr-tabs").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; FR.tab=c.dataset.t; FR.view=null; friendsRender(); };
+  if(FR.view) frProfile(FR.view); else if(FR.tab==="feed") frFeed(); else if(FR.tab==="find") frFind(); else frProfile("");
+}
+async function frGet(path){ try{ return await api(path); }catch(e){ if(/Join Friends|ended/.test(e.message)){ FR.joined=false; friendsRender(); } $("#frBody") && ($("#frBody").innerHTML=`<div class="box"><b>${esc(e.message)}</b></div>`); throw e; } }
+function frLogHTML(it, i){
+  const u=it.user||{};
+  const verb = it.review ? "reviewed" : it.rating ? "rated" : "hearted";
+  return `<div class="fr-item" style="animation-delay:${Math.min(i,10)*35}ms">${avHTML(u)}
+    <div><div class="who"><a data-user="${esc(u.id)}">${esc(u.display_name||u.username)}</a> ${verb} · ${ago(it.at)}</div>
+      <h4>${esc(it.game.name)}</h4>
+      <div class="meta">${it.rating?`<span class="stars">${starsHTML(it.rating)}</span>`:""}${it.liked?`<span>♥</span>`:""}${it.hours?`<span>${Math.round(it.hours)}h played</span>`:""}</div>
+      ${it.review?`<p>${esc(it.review)}</p>`:""}
+      <div class="meta"><button class="likeb ${it.you_liked?"on":""}" data-like="${it.id}" data-on="${it.you_liked?1:0}">♥ ${it.likes?it.likes+" like"+(it.likes===1?"":"s"):"Like"}</button></div></div>
+    <div class="pi" style="background-image:url('${esc(imgVia(it.game.poster))}')"></div></div>`;
+}
+async function frFeed(){
+  const j=await frGet("/api/social/feed");
+  const now = j.playing.length ? `<label class="f" style="margin:0 0 8px">Playing now</label><div class="fr-now">${j.playing.map(u=>`<div class="np" data-user="${esc(u.id)}"><div class="pi" style="background-image:url('${esc(imgVia(u.now_playing.poster))}')"><i>LIVE</i>${avHTML(u)}</div><b>${esc(u.now_playing.name)}</b><small>${esc(u.display_name||u.username)}</small></div>`).join("")}</div>` : "";
+  $("#frBody").innerHTML = now + (j.items.length ? j.items.map(frLogHTML).join("")
+    : `<div class="box"><b>Your feed is quiet.</b><p class="hint" style="margin:6px 0 0">Follow people in Find people, and their ratings and reviews show up here.</p></div>`);
+}
+async function frFind(){
+  $("#frBody").innerHTML=`<input class="fr-search" id="frQ" placeholder="Search by Discord name, like @shiva" autocomplete="off"><div id="frRes"></div><label class="f" style="margin:24px 0 4px">You follow</label><div id="frFollowing"><span class="spin"></span></div>`;
+  let t=null; $("#frQ").oninput=()=>{ clearTimeout(t); t=setTimeout(async()=>{ const q=$("#frQ").value.trim();
+    if(q.length<2){ $("#frRes").innerHTML=""; return; }
+    try{ const j=await api("/api/social/search?q="+encodeURIComponent(q)); $("#frRes").innerHTML = j.users.length ? j.users.map(frPerson).join("") : `<p class="hint">No one called that on Friends yet. Invite them: they join from kosaksi.co → Friends.</p>`; }catch(e){ toast(e.message,true); } },300); };
+  setTimeout(()=>$("#frQ").focus(),30);
+  try{ const j=await api("/api/social/following"); $("#frFollowing").innerHTML = j.users.length ? j.users.map(u=>frPerson({...u,you_follow:true})).join("") : `<p class="hint">No one yet.</p>`; }catch(e){ $("#frFollowing").innerHTML=""; }
+}
+function frPerson(u){ return `<div class="fr-person">${avHTML(u)}<div data-user="${esc(u.id)}"><b>${esc(u.display_name||u.username)}</b><small>@${esc(u.username)}${u.now_playing?" · playing "+esc(u.now_playing.name):""}</small></div>
+  ${u.me?`<span class="hint">you</span>`:`<button class="btn sm follow ${u.you_follow?"on":""}" data-follow="${esc(u.id)}" data-on="${u.you_follow?1:0}">${u.you_follow?"Following":"Follow"}</button>`}</div>`; }
+async function frProfile(id){
+  const j=await frGet("/api/social/user"+(id?"?id="+encodeURIComponent(id):"")), u=j.user;
+  const st=u.stats||{};
+  $("#frBody").innerHTML=`<div class="fr-pp">${id&&FR.tab!=="me"?`<button class="btn sm" id="frBack" type="button">← Back</button>`:""}
+    <div class="head">${avHTML(u,true)}<div><h2>${esc(u.display_name||u.username)}</h2><small>@${esc(u.username)}${j.follows_you?" · follows you":""}${st.dna?" · Character DNA: "+esc(st.dna):""}</small></div>
+      <div style="margin-left:auto">${j.me?"":`<button class="btn follow ${j.you_follow?"on":""}" data-follow="${esc(u.id)}" data-on="${j.you_follow?1:0}">${j.you_follow?"Following":"Follow"}</button>`}</div></div>
+    ${u.now_playing?`<div class="np-line"><i></i>Playing ${esc(u.now_playing.name)} now</div>`:""}
+    ${j.me?`<textarea class="lc-in" id="frBio" maxlength="160" placeholder="A line about you (160 characters)" style="width:100%;max-width:560px;min-height:54px;margin:-6px 0 18px;resize:vertical">${esc(u.bio||"")}</textarea>`:(u.bio?`<div class="bio">${esc(u.bio)}</div>`:"")}
+    <div class="nums"><div><b>${st.games||0}</b><small>GAMES</small></div><div><b>${(st.hours||0).toLocaleString()}</b><small>HOURS</small></div><div><b>${j.logs.length}</b><small>IN DIARY</small></div><div><b>${j.followers}</b><small>FOLLOWERS</small></div><div><b>${j.following}</b><small>FOLLOWING</small></div></div>
+    <label class="f" style="margin:0">Top 4</label>
+    <div class="grid4">${[0,1,2,3].map(i=>{ const g=(u.top4||[])[i]; return g?`<div title="${esc(g.name)}" style="background-image:url('${esc(imgVia(g.poster))}')"></div>`:`<div style="opacity:.35"></div>`; }).join("")}</div>
+    <label class="f" style="margin:0 0 10px">Diary</label>
+    <div class="logs">${j.logs.map(l=>`<div class="lg" title="${esc(l.review||l.game.name)}"><div class="pi" style="background-image:url('${esc(imgVia(l.game.poster))}')"></div><span class="stars">${l.rating?starsHTML(l.rating):""}</span>${l.liked?" ♥":""}<small>${esc(l.game.name)}</small></div>`).join("")||`<p class="hint">Nothing rated yet.</p>`}</div>
+    ${j.me?`<div style="display:flex;gap:10px;margin:34px 0 20px"><button class="btn" id="frLeave" type="button">Leave Friends</button><span class="hint" style="align-self:center">Deletes your profile, diary, follows and likes from Friends. Your diary stays on this computer.</span></div>`:""}</div>`;
+  if($("#frBack")) $("#frBack").onclick=()=>{ FR.view=null; friendsRender(); };
+  if($("#frBio")){ let t=null; $("#frBio").oninput=()=>{ clearTimeout(t); t=setTimeout(()=>api("/api/social/profile",{bio:$("#frBio").value}).then(()=>toast("Saved.")).catch(e=>toast(e.message,true)),900); }; }
+  if($("#frLeave")) $("#frLeave").onclick=async()=>{ if(!confirm("Leave Friends? Your profile, diary, follows and likes on Friends are deleted.")) return;
+    try{ await api("/api/social/leave",{delete:true}); FR.joined=false; FR.me=null; toast("You've left Friends. Everything there is deleted."); friendsRender(); }catch(e){ toast(e.message,true); } };
+}
+$("#frBox").addEventListener("click", async e=>{
+  const f=e.target.closest("[data-follow]"), l=e.target.closest("[data-like]"), u=e.target.closest("[data-user]");
+  if(f){ const on=f.dataset.on!=="1";
+    try{ await api("/api/social/follow",{id:f.dataset.follow,on}); f.dataset.on=on?1:0; f.classList.toggle("on",on); f.textContent=on?"Following":"Follow"; }catch(err){ toast(err.message,true); } return; }
+  if(l){ const on=l.dataset.on!=="1";
+    try{ const j=await api("/api/social/like",{id:+l.dataset.like,on}); l.dataset.on=on?1:0; l.classList.toggle("on",on); l.textContent="♥ "+(j.likes?j.likes+" like"+(j.likes===1?"":"s"):"Like"); }catch(err){ toast(err.message,true); } return; }
+  if(u && u.dataset.user){ FR.view=u.dataset.user; friendsRender(); }
+});
 
 /* ---------- Year in review: your year in games, and a card to share ---------- */
 let YR=null;

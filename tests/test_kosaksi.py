@@ -3784,3 +3784,141 @@ class TestMilestoneMoments(Base):
         self.m.check_moments()
         self.m.stop()
         self.assertIsNone(self.m.moment)
+
+
+# ----------------------------------------------------------------- Diary and Friends (Letterboxd for games)
+import social                                # noqa: E402
+import social_server                         # noqa: E402
+
+
+class TestDiary(unittest.TestCase):
+    def test_every_game_played_with_hours_and_your_rating(self):
+        sessions = [{"uid": "a", "name": "Hades", "start": 1000, "secs": 3600},
+                    {"uid": "a", "name": "Hades", "start": 9000, "secs": 1800},
+                    {"uid": "b", "name": "Elden Ring", "start": 5000, "secs": 7200}]
+        lib = [{"uid": "a", "name": "Hades", "poster": "https://p/hades.jpg", "steam_id": 1145360}]
+        entries = {"a": {"rating": 9, "liked": True, "review": "One more run", "updated": 20000},
+                   "c": {"name": "Tetris", "rating": 10, "updated": 15000}}           # rated, never played here
+        rows = social.diary(sessions, lib, entries)
+        self.assertEqual([r["uid"] for r in rows], ["a", "c", "b"])                   # most recent first
+        a = rows[0]
+        self.assertEqual((a["hours"], a["sessions"], a["rating"], a["liked"], a["poster"], a["steam_id"]),
+                         (1.5, 2, 9, True, "https://p/hades.jpg", 1145360))
+        self.assertEqual(rows[2]["rating"], 0)
+
+    def test_entries_are_tidied(self):
+        e = social.clean_entry({"uid": "a", "name": "Hades", "rating": 14, "review": " x " * 2000, "poster": "javascript:x",
+                                "steam_id": "nope", "liked": 1})
+        self.assertEqual((e["rating"], len(e["review"]), e["poster"], e["steam_id"], e["liked"]), (10, 2000, "", 0, True))
+        self.assertEqual(social.clean_entry({"uid": "a", "name": "A", "rating": 7.6})["rating"], 8)
+        with self.assertRaises(ValueError):
+            social.clean_entry({"uid": "", "name": "A"})
+
+    def test_only_a_safe_server_address(self):
+        for url, ok in (("https://kosaksi-social.example.workers.dev", True), ("http://127.0.0.1:8787", True),
+                        ("http://evil.example", False), ("ftp://x", False), ("", False)):
+            with mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": url}):
+                self.assertEqual(bool(social.base_url()), ok, url)
+
+
+@unittest.skipUnless(social_server.node(), "the Friends server needs Node.js 22")
+class TestFriends(Base):
+    SHANE = {"id": "100000000000000001", "username": "shane", "global_name": "Shane", "avatar": None}
+    SHIVA = {"id": "100000000000000002", "username": "shiva", "global_name": "Shiva", "avatar": None}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = social_server.SocialServer({"shiva-token": cls.SHIVA})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.close()
+
+    def setUp(self):
+        super().setUp()
+        self.server.people[self.m.cfg["auth"]["access_token"]] = self.SHANE
+        p = mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": self.server.url})
+        p.start()
+        self.addCleanup(p.stop)
+        self.m.social = social.Client(self.m.cfg, lambda: app.save_config(self.m.cfg))
+        self.m.social.later = lambda fn, *a: (self.m.social.joined and social.base_url()   # in step, not in the background
+                                              and self.m.social._quietly(fn, *a))
+        self.shiva = social.Client({}, lambda: None)
+        self.shiva.join("shiva-token")
+        self.addCleanup(lambda: self.shiva.joined and self.shiva.leave(delete=True))
+        self.addCleanup(lambda: self.m.social.joined and self.m.social.leave(delete=True))
+
+    def test_diary_works_before_joining_and_is_shared_on_joining(self):
+        e = self.m.save_entry({"uid": "steam:1145360", "name": "Hades", "rating": 9, "liked": True, "review": "One more run"})
+        self.assertEqual((e["rating"], e["review"]), (9, "One more run"))
+        self.assertFalse(self.m.social.joined)
+        self.assertEqual(app.load_config()["diary"]["steam:1145360"]["rating"], 9)    # kept on this computer
+        me = self.m.join_friends()
+        self.assertEqual(me["username"], "shane")
+        self.assertNotIn("access_token", json.dumps(app.load_config().get("social")))   # the Discord login isn't copied
+        self.shiva.request("PUT", "/v1/follows/" + self.SHANE["id"])
+        feed = self.shiva.request("GET", "/v1/feed")
+        self.assertEqual([(i["user"]["username"], i["game"]["name"], i["rating"], i["review"]) for i in feed["items"]],
+                         [("shane", "Hades", 9, "One more run")])
+        self.m.save_entry({"uid": "steam:1145360", "name": "Hades", "rating": 10})          # changed: friends see it
+        self.assertEqual(self.shiva.request("GET", "/v1/feed")["items"][0]["rating"], 10)
+
+    def test_friends_see_what_youre_playing_but_not_while_hidden(self):
+        self.m.join_friends()
+        self.shiva.request("PUT", "/v1/follows/" + self.SHANE["id"])
+        self.m.start(self.game())
+        playing = lambda: [u["now_playing"]["name"] for u in self.shiva.request("GET", "/v1/feed")["playing"]]
+        self.assertEqual(playing(), ["Grand Theft Auto VI"])
+        self.m.set_hidden(True)
+        self.assertEqual(playing(), [])
+        self.m.set_hidden(False)
+        self.assertEqual(playing(), ["Grand Theft Auto VI"])
+        self.m.stop()
+        self.assertEqual(playing(), [])
+
+    def test_top4_follow_like_through_the_panel(self):
+        self.m.save_entry({"uid": "a", "name": "Hades", "rating": 8, "poster": "https://p/h.jpg"})
+        self.m.save_entry({"uid": "b", "name": "Celeste", "liked": True})
+        self.m.join_friends()
+        self.assertEqual([g["name"] for g in self.m.set_top4(["b", "a", "zzz"])], ["Celeste", "Hades"])
+        prof = self.shiva.request("GET", "/v1/users/" + self.SHANE["id"])
+        self.assertEqual([g["name"] for g in prof["user"]["top4"]], ["Celeste", "Hades"])
+        self.assertEqual(prof["user"]["stats"]["games"], 0)                                # rated, not played here yet
+        found = self.m.social.request("GET", "/v1/search?q=shi")["users"]
+        self.assertEqual([u["username"] for u in found], ["shiva"])
+        self.m.social.request("PUT", "/v1/follows/" + self.SHIVA["id"])
+        log = self.shiva.request("PUT", "/v1/logs/x", {"name": "Hades", "rating": 6})["log"]
+        self.m.social.request("PUT", "/v1/likes/%d" % log["id"])
+        self.assertEqual(self.shiva.request("GET", "/v1/me")["logs"][0]["likes"], 1)
+
+    def test_a_failed_send_is_tried_again(self):
+        self.m.join_friends()
+        with mock.patch.object(social, "base_url", return_value="http://127.0.0.1:9"):     # Friends unreachable
+            self.m.save_entry({"uid": "a", "name": "Hades", "rating": 7})
+        self.assertEqual(self.m.social.state["pending"], ["a"])
+        self.m.sync_friends()
+        self.assertEqual(self.m.social.state["pending"], [])
+        self.assertEqual(self.m.social.request("GET", "/v1/me")["logs"][0]["rating"], 7)
+
+    def test_leaving_deletes_you_and_logging_out_ends_the_session(self):
+        self.m.join_friends()
+        self.m.social.leave(delete=True)
+        self.assertFalse(self.m.social.joined)
+        self.assertEqual(self.shiva.request("GET", "/v1/search?q=shane")["users"], [])
+        self.m.join_friends()
+        token = self.m.social.state["token"]
+        with mock.patch.object(threading.Thread, "start", lambda t: t.run()):
+            self.m.logout(revoke=False)
+        self.assertFalse(self.m.social.joined)
+        stale = social.Client({"social": {"token": token}}, lambda: None)
+        with self.assertRaises(social.SocialError) as e:
+            stale.request("GET", "/v1/me")
+        self.assertEqual(e.exception.status, 401)
+        self.assertFalse(stale.joined)                                                     # forgotten after the 401
+
+    def test_coming_soon_without_a_server(self):
+        with mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": ""}), mock.patch.object(social, "SOCIAL_URL", ""):
+            with self.assertRaises(social.SocialError) as e:
+                self.m.join_friends()
+            self.assertEqual(e.exception.status, 503)
+            self.assertEqual(self.m.save_entry({"uid": "a", "name": "A", "rating": 5})["rating"], 5)
