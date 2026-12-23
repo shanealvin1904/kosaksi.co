@@ -20,5 +20,17 @@
       "text": "Turn your week of playtime or your favourite game into a good-looking image for Instagram or Discord.",
       "icon": ""
     }
-  ]
+  ],
+  "next": {
+    "at": "2026-12-25T20:00:00+05:30",
+    "title": "The Christmas update",
+    "items": [
+      "Your diary",
+      "Friends",
+      "Your main",
+      "Clickable card",
+      "Live player count",
+      "Milestone moments"
+    ]
+  }
 }

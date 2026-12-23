@@ -311,6 +311,7 @@ with sync_playwright() as pw:
     with m.lock:
         m.cfg["library"] = [steam_game] + [g for g in m.cfg.get("library", []) if g.get("uid") != steam_game["uid"]]
     m.start(dict(steam_game))
+    wait(lambda: pg.evaluate("S && S.current && S.current.uid") == steam_game["uid"], 6)    # the panel has caught up
     check("a Steam game's card is clickable: the poster opens its Steam page",
           wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("assets") or {}).get("large_url")
                == "https://store.steampowered.com/app/271590", 3), discord.activity)
@@ -839,12 +840,18 @@ with sync_playwright() as pw:
             pg.screenshot(path=os.path.join(shots, "12-updates.png"))
             pg.wait_for_timeout(1200)
             pg.locator("#soonBox").screenshot(path=os.path.join(shots, "12b-coming-soon.png"))
-        check("no countdown until the next launch is set", not pg.is_visible("#cdBox"))
+        _next = (app.updater.clean_roadmap(T.read_json(os.path.join(T.ROOT, "web", "roadmap.json"))) or {}).get("next")
+        _counting = bool(_next and _next["ts"] > time.time())
+        if _counting:      # a launch is set in the built-in list: its countdown shows, with its title
+            check("the countdown to the next launch shows", pg.is_visible("#cdBox") and _next["title"] in pg.inner_text("#cdBox"))
+        else:
+            check("no countdown until the next launch is set", not pg.is_visible("#cdBox"))
         check("each planned feature has its own moving preview",
               all(pg.locator("#soonList " + c).count() == 1 for c in (".pv-stats", ".pv-rot", ".pv-share")))
         check("no emojis anywhere in Coming soon", not __import__("re").search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", pg.inner_text("#soonBox") + pg.inner_text("#soonStrip")))
         pg.click("[data-page=library]")
-        check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower() and "Next update in" not in pg.inner_text("#soonStrip"))
+        check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower()
+              and (("Next update in" in pg.inner_text("#soonStrip")) == _counting), pg.inner_text("#soonStrip"))
         if shots:
             pg.wait_for_timeout(600)
             pg.locator("#soonStrip").screenshot(path=os.path.join(shots, "12c-coming-soon-strip.png"))
