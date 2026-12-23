@@ -157,6 +157,8 @@ def _steam_name(aid):
                        timeout=8) or {}).get(str(aid)) or {}
     except Exception:
         return None
+    if "success" not in d:
+        return None                       # Steam was busy (an empty answer): ask again next time, don't remember it
     data = d.get("data") or {}
     name = data.get("name") if d.get("success") and data.get("type") == "game" else None
     _NAMES[aid] = name
