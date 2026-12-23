@@ -3,6 +3,16 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.9.0
+- **A clickable card.** Friends can click your poster or the lines under the game's name. Pick where it goes for each
+  game in Customize: its Steam page, its SteamDB charts, the game's own page, your own link (your Twitch, say) or
+  nowhere.
+- **See who else is playing.** Show a live line like "Playing with 412k others" under the game's name, in one of
+  four styles. It comes straight from Steam, updates every few minutes, and is for Steam games.
+- **Milestone moments.** 10, 50 or 100 hours in a game, a new longest session, a 7-day streak, a first time playing:
+  kosaksi.co marks the moment in the app and on your Discord card for a few minutes. Choose app only, card too, or
+  off in Settings.
+
 ## 1.8.0
 - **Set your status while you play.** Pick a line like "Ranked grind" or write your own, and show your party size,
   right from the live card. It updates on Discord straight away and the timer keeps running.

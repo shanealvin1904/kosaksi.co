@@ -83,6 +83,7 @@ for p in patches:
 with mock.patch.object(threading.Thread, "start", lambda *a, **k: None):
     app.manager = app.PresenceManager()
 m = app.manager
+m.cfg["moments_mode"] = "off"      # milestone moments are checked in 4d; elsewhere they'd pop up mid-click
 server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
 URL = "http://127.0.0.1:%d" % server.server_address[1]
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -300,6 +301,80 @@ with sync_playwright() as pw:
     pg.select_option("#lcMax", "0")
     pg.click("#lcChips .chip >> text=Ranked")                 # back to the clean card for the rest of this check
     wait(lambda: isinstance(discord.activity, dict) and not discord.activity.get("state") and "party" not in discord.activity, 5)
+    # 4d. a card that feels alive: clickable, live player count, milestone moments (a Steam game)
+    steam_game = {"uid": "steam:271590", "name": "Grand Theft Auto V", "steam_id": 271590, "source": "Steam",
+                  "poster": "https://cdn/271590/library_600x900.jpg", "style": "poster", "timer": "elapsed", "keep_timer": True,
+                  "status": "", "buttons": []}
+    with m.lock:
+        m.cfg["library"] = [steam_game] + [g for g in m.cfg.get("library", []) if g.get("uid") != steam_game["uid"]]
+    m.start(dict(steam_game))
+    check("a Steam game's card is clickable: the poster opens its Steam page",
+          wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("assets") or {}).get("large_url")
+               == "https://store.steampowered.com/app/271590", 3), discord.activity)
+    pg.wait_for_timeout(2500)
+    pg.evaluate("sel=null; go('customize')")
+    pg.wait_for_selector("#plChips .chip", timeout=5000)
+    check("Customize shows where a click on the card goes", pg.input_value("#c_link") == "steam")
+    check("the live count asks Steam (no key) and shows the real number",
+          wait(lambda: "412,318 on Steam now" in pg.inner_text("#plNote"), 5), pg.inner_text("#plNote"))
+    check("five ways to show it, each with the real number",
+          pg.locator("#plChips .chip").count() == 5 and "Playing with 412k others" in pg.inner_text("#plChips")
+          and "One of 412,318 on Steam" in pg.inner_text("#plChips"), pg.inner_text("#plChips"))
+    pg.click("#plChips .chip[data-v=others]")
+    check("picking one shows it in the preview, under the name", pg.inner_text("#pvDetails") == "Playing with 412k others",
+          pg.inner_text("#pvDetails"))
+    pg.select_option("#c_link", "steamdb")
+    check("the link can go to SteamDB instead", "steamdb.info/app/271590/charts" in pg.inner_text("#c_linkHint"))
+    pg.select_option("#c_link", "custom")
+    check("or to your own link", pg.is_visible("#c_linkUrl"))
+    pg.fill("#c_linkUrl", "https://twitch.tv/shane")
+    check("the preview marks what's clickable", "lnk" in (pg.get_attribute("#pvDetails", "class") or "")
+          and "twitch.tv/shane" in (pg.get_attribute("#pvImg", "title") or ""))
+    if shots:
+        pg.locator("#aliveBox").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4d-alive-customize.png"))
+    pg.click("#goLive")
+    check("on Discord: the count under the name, clickable to your link",
+          wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("details") == "Playing with 412k others"
+               and discord.activity.get("details_url") == "https://twitch.tv/shane", 5), discord.activity)
+    # milestone moments: the first time playing a game
+    with m.lock:
+        m.cfg.update(moments_mode="card", moments_ready=True, moments_seen=[])
+    fresh = m.check_moments()
+    check("a milestone is found", fresh and fresh[0]["kind"] == "first", fresh)
+    check("it takes the line under the name on Discord for a few minutes",
+          wait(lambda: isinstance(discord.activity, dict) and "Grand Theft Auto V" in (discord.activity.get("details") or ""), 3),
+          discord.activity)
+    pg.wait_for_selector("#moment.on", timeout=6000)
+    check("the app celebrates it in the corner", fresh and pg.inner_text("#momentText") == fresh[0]["text"]
+          and "NEW GAME" in pg.inner_text("#momentTitle"), pg.inner_text("#moment"))
+    check("and under the live controls", "Latest:" in pg.inner_text("#lcMoment"))
+    pg.wait_for_timeout(700)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4e-moment.png"))
+    pg.click("#moment")
+    check("a click puts it away", wait(lambda: not pg.locator("#moment.on").count(), 3))
+    pg.click("[data-page=settings]"); pg.wait_for_timeout(300)
+    check("Settings: milestone moments are on, on the card for 5 min",
+          pg.input_value("#s_moments") == "card" and pg.input_value("#s_momentMin") == "5")
+    pg.select_option("#s_momentMin", "10")
+    check("how long it stays is saved", wait(lambda: m.cfg.get("moment_minutes") == 10, 3))
+    pg.select_option("#s_moments", "app")
+    check("in the app only takes it off the card straight away", wait(lambda: m.cfg.get("moments_mode") == "app"
+          and isinstance(discord.activity, dict) and discord.activity.get("details") == "Playing with 412k others", 4),
+          discord.activity)
+    if shots:
+        pg.locator("#s_moments").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4f-moments-setting.png"))
+    with m.lock:
+        m.cfg["moments_mode"] = "off"
+        m.cfg["library"] = [g for g in m.cfg["library"] if g.get("uid") != steam_game["uid"]]
+    m.stop()
+    m._auto_detect()                                          # back to GTA VI, found running, for the rest of the check
+    pg.evaluate("sel=null"); pg.click("[data-page=library]")
+    wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("name") == lib[0]["name"], 5)
+    pg.wait_for_timeout(2500)
+
     # 4c. Year in review, with some of this year's play in the journal
     _Y = time.localtime().tm_year
     _T = lambda mo, d, h: time.mktime((_Y, mo, d, h, 0, 0, 0, 0, -1))

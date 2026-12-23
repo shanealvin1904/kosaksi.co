@@ -32,6 +32,7 @@ import finder
 import glow
 import games_db
 import journal
+import moments
 import stats
 import appwindow
 import tray
@@ -80,7 +81,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.8.0"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.9.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -564,6 +565,18 @@ def _clip(text, n=128):
     return text[:n]
 
 
+NEWER_FIELDS = ("name", "status_display_type", "instance", "details_url", "state_url")
+NEWER_ASSETS = ("large_url", "small_url")
+
+
+def _classic(activity):
+    """The card without the fields an older Discord may refuse (the game's name, clickable links)."""
+    slim = {k: v for k, v in activity.items() if k not in NEWER_FIELDS}
+    if "assets" in slim:
+        slim["assets"] = {k: v for k, v in slim["assets"].items() if k not in NEWER_ASSETS}
+    return slim
+
+
 # ---------------------------------------------------------------- presence
 class PresenceManager:
     """Owns the Discord connection, the current game, the timer and the slideshow."""
@@ -580,6 +593,10 @@ class PresenceManager:
         self.compat_until = 0         # while set, send the classic card: this Discord rejected the newer fields
         self.hidden = False           # "Hide from Discord": the session goes on, the card is off your profile
         self.away_paused = False      # paused because you've been away from the computer for a while
+        self.moment = None            # a milestone showing on the card for a few minutes: {id, text, until, ...}
+        self.moment_log = []          # the latest milestones, newest last, for the panel to celebrate
+        self._players = {}            # Steam app id -> (when asked, players right now or None)
+        self._players_busy = set()
         self._auth = None
         self.auth_error = ""
         self.last_push = 0
@@ -623,7 +640,7 @@ class PresenceManager:
                     if attempt == 1:
                         continue
                     raise
-                slim = {k: v for k, v in activity.items() if k not in ("name", "status_display_type", "instance")}
+                slim = _classic(activity)
                 if slim == activity:
                     raise
                 ipc.set_activity(slim)
@@ -638,7 +655,7 @@ class PresenceManager:
 
     def _compat(self, activity):
         if self.compat_mode:
-            return {k: v for k, v in activity.items() if k not in ("name", "status_display_type", "instance")}
+            return _classic(activity)
         return activity
 
     # -- login (Discord OAuth2)
@@ -967,6 +984,16 @@ class PresenceManager:
             assets["small_text"] = _clip(g.get("small_text") or "PC")
         elif badge:                      # Character DNA in the corner of the poster, if switched on
             assets["small_image"], assets["small_text"] = badge["image"], _clip(badge["text"])
+        details = self.card_line(g)
+        if details:
+            act["details"] = _clip(details)
+        link = moments.link_of(g)
+        if link:                         # clicking the poster or the lines under the name opens this
+            if "large_image" in assets:
+                assets["large_url"] = link
+            for line in ("details", "state"):
+                if act.get(line):
+                    act[line + "_url"] = link
         if assets:
             act["assets"] = assets
         buttons = []
@@ -976,6 +1003,94 @@ class PresenceManager:
         if buttons:
             act["buttons"] = buttons
         return {k: v for k, v in act.items() if v is not None}
+
+    # -- what makes the card feel alive: a milestone for a few minutes, otherwise the live player count
+    def moments_mode(self):
+        m = self.cfg.get("moments_mode")
+        return m if m in moments.MODES else "card"
+
+    def card_line(self, g, now=None):
+        """The line just under the game's name: a fresh milestone, or how many others are playing, or nothing."""
+        now = time.time() if now is None else now
+        mo = self.moment
+        if mo and now < mo["until"] and self.moments_mode() == "card" and mo.get("uid") == g.get("uid"):
+            return mo["text"]
+        if g.get("players"):
+            sid = moments._steam_id(g)
+            seen = self._players.get(sid) if sid else None
+            return moments.player_line(g["players"], seen[1] if seen else None)
+        return None
+
+    def players_now(self, sid, now=None, wait=False):
+        """Players on Steam right now for this game, asked again every few minutes (in the background unless wait)."""
+        now = time.time() if now is None else now
+        try:
+            sid = int(sid)
+        except (TypeError, ValueError):
+            return None
+        if sid <= 0:
+            return None
+        seen = self._players.get(sid)
+        if (not seen or now - seen[0] >= moments.PLAYERS_EVERY) and sid not in self._players_busy:
+            self._players_busy.add(sid)
+            if seen is None:                       # remember we asked, so a slow answer isn't asked for twice
+                self._players[sid] = (now, None)
+
+            def work():
+                try:
+                    n = games_db.steam_players(sid)
+                    with self.lock:
+                        old = (self._players.get(sid) or (0, None))[1]
+                        self._players[sid] = (now, n if n is not None else old)
+                        g = self.game
+                        if g and g.get("players") and moments._steam_id(g) == sid and n != old:
+                            self._push()           # the new number shows straight away
+                finally:
+                    self._players_busy.discard(sid)
+            if wait:
+                work()
+            else:
+                threading.Thread(target=work, daemon=True).start()
+        seen = self._players.get(sid)
+        return seen[1] if seen else None
+
+    def check_moments(self, now=None):
+        """Look for a milestone the game you're playing just reached; celebrate it in the app and on the card."""
+        now = time.time() if now is None else now
+        if self.moments_mode() == "off":
+            return None
+        with self.lock:
+            g = self.game
+            if not g:
+                return None
+            sessions = self.journal.sessions(now)
+            seen = set(self.cfg.get("moments_seen") or [])
+            if not self.cfg.get("moments_ready"):
+                # first run with moments: everything reached before now was reached without them
+                seen |= moments.already_reached(sessions, now)
+                seen |= {m["id"] for m in moments.detect(sessions, g, now)}
+                self.cfg["moments_ready"] = True
+                self.cfg["moments_seen"] = sorted(seen)[-2000:]
+                save_config(self.cfg)
+                return None
+            fresh = [m for m in moments.detect(sessions, g, now) if m["id"] not in seen]
+            if not fresh:
+                return None
+            self.cfg["moments_seen"] = (list(self.cfg.get("moments_seen") or []) + [m["id"] for m in fresh])[-2000:]
+            save_config(self.cfg)
+            try:
+                minutes = int(self.cfg.get("moment_minutes") or 5)
+            except (TypeError, ValueError):
+                minutes = 5
+            minutes = minutes if minutes in moments.MOMENT_MINUTES else 5
+            for m in fresh:
+                m["game"], m["uid"], m["poster"] = g.get("name"), g.get("uid"), g.get("custom_image") or g.get("poster")
+            self.moment_log = (self.moment_log + fresh)[-12:]
+            best = fresh[-1]                      # the biggest one reached just now goes on the card
+            self.moment = dict(best, until=now + 60 * minutes)
+            if self.moments_mode() == "card":
+                self._push()
+            return fresh
 
     def start(self, game, auto=False):
         with self.lock:
@@ -1020,6 +1135,7 @@ class PresenceManager:
             self.game = None
             self.started_at = None
             self.started_by_auto = False
+            self.moment = None
             self.journal.end()
             if self.ipc:
                 self.ipc.clear_activity()
@@ -1080,7 +1196,7 @@ class PresenceManager:
 
     # -- background: slideshow, reconnect, auto-detect
     def _loop(self):
-        last_frame = last_detect = last_retry = last_hello = 0
+        last_frame = last_detect = last_retry = last_hello = last_moment = 0
         last_refresh = -10 ** 9
         last_tick = time.time()
         while True:
@@ -1100,6 +1216,17 @@ class PresenceManager:
                     if getattr(self, "_rot_hour", None) not in (None, hour):
                         self._push()
                     self._rot_hour = hour
+            if self.game and now - last_moment >= 30:
+                last_moment = now
+                self.check_moments(now)
+            with self.lock:
+                g = self.game
+                if g and g.get("players") and moments._steam_id(g):
+                    self.players_now(moments._steam_id(g), now)
+                if self.moment and now >= self.moment["until"]:
+                    self.moment = None
+                    if g:
+                        self._push()               # back to the usual card once the moment has had its minutes
             with self.lock:
                 g = self.game
                 if g and g.get("style") == "slideshow":
@@ -1195,6 +1322,9 @@ class PresenceManager:
                 "current": self.game,
                 "started_at": self.started_at,
                 "hidden": self.hidden, "away_paused": self.away_paused,
+                "moments": self.moment_log[-6:], "moments_mode": self.moments_mode(),
+                "moment_minutes": int(self.cfg.get("moment_minutes") or 5),
+                "players": (self._players.get(moments._steam_id(self.game)) or (0, None))[1] if self.game else None,
                 "away_minutes": int(self.cfg.get("away_minutes") or 0),
                 "still_playing_in": self._still_playing_in(),
                 "auto": self.started_by_auto,
@@ -1373,6 +1503,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
         elif u.path == "/api/updates":
             self._json(updates_info(manager.updates.info()))
+        elif u.path == "/api/players":
+            try:
+                sid = int((q.get("id") or ["0"])[0])
+            except ValueError:
+                sid = 0
+            n = manager.players_now(sid, wait=True) if sid > 0 else None
+            self._json({"count": n, "styles": {k: moments.player_line(k, n) for k in moments.PLAYER_STYLES}})
         elif u.path == "/api/stats":
             self._json(stats.playtime(manager.journal.sessions(), manager.cfg.get("library") or []))
         elif u.path == "/api/year":
@@ -1561,6 +1698,19 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     m = 0
                 manager.cfg["away_minutes"] = m if m in AWAY_CHOICES else 0
+            if "moments_mode" in data:
+                manager.cfg["moments_mode"] = data["moments_mode"] if data["moments_mode"] in moments.MODES else "card"
+                if manager.cfg["moments_mode"] != "card" and manager.moment:
+                    with manager.lock:
+                        manager.moment = None
+                        if manager.game:
+                            manager._push()
+            if "moment_minutes" in data:
+                try:
+                    m = int(data["moment_minutes"])
+                except (TypeError, ValueError):
+                    m = 5
+                manager.cfg["moment_minutes"] = m if m in moments.MOMENT_MINUTES else 5
             save_config(manager.cfg)
             if "dna_badge" in data and manager.game:
                 try:
