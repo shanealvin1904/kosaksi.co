@@ -168,7 +168,11 @@ jobs:
           path: kosaksi.co-mac-${{ matrix.arch }}.dmg
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publishes when Windows and the Intel Mac are built, even if GitHub had no Apple Silicon Mac free (its arm64
+    # machines are sometimes too busy to start at all). Apple Silicon Macs then keep their version until the
+    # missing build runs: "Re-run failed jobs" on the tag's run builds it and runs this job again, which adds the
+    # .dmg and the new checksums to the same release.
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' }}
     needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -180,7 +184,13 @@ jobs:
           path: out
           merge-multiple: true
       - name: Checksums of every installer (the app checks each download against them)
-        run: cd out && sha256sum kosaksi.co.exe kosaksi.co-Setup.exe kosaksi.co-mac-apple-silicon.dmg kosaksi.co-mac-intel.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: |
+          cd out
+          for f in kosaksi.co.exe kosaksi.co-Setup.exe kosaksi.co-mac-intel.dmg; do
+            [ -s "$f" ] || { echo "::error::$f wasn't built: nothing is released"; exit 1; }
+          done
+          [ -s kosaksi.co-mac-apple-silicon.dmg ] || echo "::warning::No Apple Silicon build this time (no Mac free): re-run the failed jobs later to add it"
+          sha256sum $(ls kosaksi.co.exe kosaksi.co-Setup.exe kosaksi.co-mac-apple-silicon.dmg kosaksi.co-mac-intel.dmg 2>/dev/null) > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes from CHANGELOG.md
         run: python tools/release_notes.py "${GITHUB_REF_NAME#v}" > notes.md
       - name: Publish the release (kosaksi.co apps see it within 6 hours, or at once with "Check for updates")
