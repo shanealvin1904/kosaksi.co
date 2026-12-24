@@ -1079,9 +1079,21 @@ with sync_playwright() as pw:
     reload_blocked = pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {key:'r', metaKey:true, bubbles:true, cancelable:true});
         window.dispatchEvent(e); return e.defaultPrevented; }""")
     check("Cmd/Ctrl+R doesn't reload the app", reload_blocked)
+    # closing the window the first time asks: keep running in the background, or quit
+    check("the app window has the 'keep running when I close' switch",
+          pg.evaluate("getComputedStyle(document.querySelector('#s_closeBg').closest('.toggle')).display") != "none")
+    m.cfg.pop("close_action", None)
+    with mock.patch.object(app, "APP_WINDOW", mock.Mock()) as win:
+        check("closing asks first", pg.evaluate("kosaksiAskClose()") is True and pg.is_visible("#cc")
+              and "background" in pg.inner_text("#cc") and pg.is_visible("#ccQuit"))
+        pg.click("#ccBg")
+        check("keep running: remembered and the window hides",
+              wait(lambda: m.cfg.get("close_action") == "background" and win.hide.called) and not pg.is_visible("#cc"))
     pg.goto(URL)
     pg.wait_for_timeout(400)
     check("in a normal browser tab it stays a web page", not pg.evaluate("document.documentElement.classList.contains('native')"))
+    check("a browser tab has no 'keep running when I close' switch",
+          pg.evaluate("getComputedStyle(document.querySelector('#s_closeBg').closest('.toggle')).display") == "none")
 
     check("no errors in the page", not errors, errors)
     b.close()
