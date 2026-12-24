@@ -1093,6 +1093,14 @@ class TestAPI(unittest.TestCase):
             except ValueError:
                 return e.code, raw
 
+    def test_close_choice_is_remembered(self):
+        with mock.patch.object(app, "APP_WINDOW", mock.Mock()) as win:
+            self.assertEqual(self.call("/api/close_choice", {"choice": "background"})[0], 200)
+            win.hide.assert_called_once()
+        self.assertEqual(app.manager.cfg["close_action"], "background")
+        self.assertEqual(self.call("/api/close_choice", {"choice": "nope"})[0], 400)
+        self.assertEqual(self.call("/api/state")[1]["config"]["close_action"], "background")
+
     def test_01_panel_served(self):
         code, html = self.call("/")
         self.assertEqual(code, 200)
@@ -2131,6 +2139,18 @@ class TestMovingPosters(unittest.TestCase):
             self.assertIs(games_db.catalog("top", 0), p1)                       # 30 minutes of cache
         self.assertEqual([x["id"] for x in games_db.catalog_lists()], ["live", "top", "new", "soon", "deals", "free"])
 
+    def test_a_busy_steam_answer_isnt_remembered_as_not_a_game(self):
+        games_db._NAMES.clear()
+        with mock.patch.object(games_db, "_get_json", return_value=None):            # Steam busy: an empty answer
+            self.assertIsNone(games_db._steam_name(730))
+        self.assertNotIn(730, games_db._NAMES)                                     # asked again next time
+        ok = {"730": {"success": True, "data": {"type": "game", "name": "Counter-Strike 2"}}}
+        with mock.patch.object(games_db, "_get_json", return_value=ok):
+            self.assertEqual(games_db._steam_name(730), "Counter-Strike 2")
+        with mock.patch.object(games_db, "_get_json", return_value={"9": {"success": False}}):
+            self.assertIsNone(games_db._steam_name(9))
+        self.assertIn(9, games_db._NAMES)                                          # a real "no" is remembered
+
     def test_catalog_survives_steam_being_down(self):
         games_db._CATALOG.clear()
         with mock.patch.object(games_db, "_get_json", side_effect=OSError("down")):
@@ -2326,6 +2346,26 @@ class TestAppWindow(unittest.TestCase):
         self.assertEqual(win.calls[-2:], ["show", "restore"])
         w.quitting = True
         self.assertFalse(win.events.closing.fire())                # Quit: really closes
+
+    def test_first_close_asks_then_remembers(self):
+        choice = [None]
+        quits = []
+        w = appwindow.AppWindow("http://x", None, close_choice=lambda: choice[0], on_quit=lambda: quits.append(1))
+        with mock.patch.object(appwindow.sys, "platform", "win32"):
+            w.run()
+        win = self.made[0]
+        win.evaluate_js = mock.Mock(return_value=True)
+        with mock.patch.object(appwindow.threading, "Thread", lambda target, daemon: types.SimpleNamespace(start=target)):
+            self.assertTrue(win.events.closing.fire())                 # not asked yet: stays open and asks
+            self.assertIn("kosaksiAskClose", win.evaluate_js.call_args[0][0])
+            self.assertNotIn("hide", win.calls)
+            win.evaluate_js = mock.Mock(side_effect=RuntimeError("page not loaded"))
+            self.assertTrue(win.events.closing.fire())
+            self.assertIn("hide", win.calls)                           # couldn't ask: hides, as before
+            choice[0] = "quit"
+            self.assertTrue(win.events.closing.fire())                 # quits through the app (card off first)
+            self.assertEqual(quits, [1])
+            self.assertTrue(w.quitting)
 
     def test_started_with_the_computer_starts_hidden(self):
         w = appwindow.AppWindow("http://x", None)
@@ -3527,6 +3567,31 @@ class TestAwayAndPrivacy(Base):
         self.assertEqual(self.m.started_at, started)
         self.m.set_hidden(False)
         self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+
+    def test_hide_ends_with_the_session(self):
+        self.m.start(self.game())
+        self.m.set_hidden(True)
+        self.m.stop(user=True)
+        self.assertFalse(self.m.hidden)
+        self.m.start(self.game())                                           # the next game shows on Discord again
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+
+    def test_a_hand_started_game_stops_when_its_program_closes(self):
+        self.m.start(self.game())                                           # Go live by hand, then play
+        self.m.watch_hand_started({"gta6.exe", "explorer.exe"})
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+        self.m.watch_hand_started({"explorer.exe"})                         # the game closed
+        self.assertIsNone(self.m.game)
+        self.assertIsNone(self.discord.activity)                           # off Discord, not "still playing"
+
+    def test_a_hand_started_game_whose_program_never_ran_keeps_showing(self):
+        self.m.start(self.game())                                           # e.g. playing it on a console
+        self.m.watch_hand_started({"explorer.exe"})
+        self.assertIsNotNone(self.m.game)
+        self.m.start(self.game())
+        self.m.watch_hand_started({"gta6.exe"})
+        self.m.watch_hand_started(set())                                    # the list couldn't be read
+        self.assertIsNotNone(self.m.game)
 
     def test_away_pauses_a_hand_started_game_and_resumes(self):
         self.m.cfg["away_minutes"] = 10
