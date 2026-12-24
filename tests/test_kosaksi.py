@@ -3609,3 +3609,14 @@ class TestYearInReview(unittest.TestCase):
         self.assertEqual(os.path.dirname(p1), os.path.join(home, "Downloads"))
         self.assertTrue(p1.endswith("kosaksi.co 2026 in games.png"))
         self.assertTrue(p2.endswith("kosaksi.co 2026 in games (2).png"))        # never overwrites
+
+
+class TestPillowUse(unittest.TestCase):
+    def test_imagemath_is_never_used(self):
+        # the security check skips Pillow's CVE-2026-137940 because it lives only in ImageMath: keep it that way
+        for root, dirs, files in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if d not in (".git", "tests", "node_modules", "build", "dist")]
+            for f in files:
+                if f.endswith(".py"):
+                    with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
+                        self.assertNotIn("ImageMath", fh.read(), f)

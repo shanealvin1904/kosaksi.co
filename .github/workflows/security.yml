@@ -42,4 +42,8 @@ jobs:
       - name: Known security problems in the pinned packages
         run: |
           pip install pip-audit==2.10.1
-          pip-audit -r requirements-build.txt -r requirements-test.txt
+          # CVE-2026-137940 (Pillow): ImageMath's integer divide/modulo can crash on INT32_MIN / -1. kosaksi.co never
+          # uses ImageMath (only Image, ImageDraw, ImageFilter, ImageChops, ImageSequence for posters and the tray
+          # icon; tests/test_kosaksi.py checks that), so it can't be reached. No fixed Pillow exists yet: when one
+          # ships, update Pillow in both requirements files and remove this --ignore-vuln.
+          pip-audit -r requirements-build.txt -r requirements-test.txt --ignore-vuln CVE-2026-137940
