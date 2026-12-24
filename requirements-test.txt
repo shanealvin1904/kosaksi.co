@@ -1,4 +1,4 @@
 # Packages the tests need, pinned like requirements-build.txt.
 pillow==13.0.0
 pystray==0.19.5
-playwright==1.66.0
+playwright==1.66.1
