@@ -1380,10 +1380,14 @@ class TestLaunchCountdown(unittest.TestCase):
         for n in (None, {}, {"at": "tomorrow"}, {"at": "2026-12-17T20:00:00"}, {"at": 5}):
             self.assertIsNone(updater.clean_next(n))
 
-    def test_after_the_launch_there_is_no_countdown_until_a_new_one_is_set(self):
+    def test_a_countdown_in_the_built_in_list_is_a_real_launch(self):
+        # the countdown is set for the next launch and taken out again once it has happened
         with open(TestComingSoon.BUNDLED, encoding="utf-8") as f:
-            r = updater.clean_roadmap(json.load(f))
-        self.assertIsNone(r.get("next"))
+            raw = json.load(f)
+        r = updater.clean_roadmap(raw)
+        if "next" in raw:
+            self.assertIsNotNone(r.get("next"), "the launch time must have a time zone")
+            self.assertTrue(r["next"]["items"] and r["next"]["title"])
 
     def test_the_updater_checks_right_after_launch(self):
         u = updater.Updater("1.4.4", True, {})
@@ -3605,3 +3609,14 @@ class TestYearInReview(unittest.TestCase):
         self.assertEqual(os.path.dirname(p1), os.path.join(home, "Downloads"))
         self.assertTrue(p1.endswith("kosaksi.co 2026 in games.png"))
         self.assertTrue(p2.endswith("kosaksi.co 2026 in games (2).png"))        # never overwrites
+
+
+class TestPillowUse(unittest.TestCase):
+    def test_imagemath_is_never_used(self):
+        # the security check skips Pillow's CVE-2026-137940 because it lives only in ImageMath: keep it that way
+        for root, dirs, files in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if d not in (".git", "tests", "node_modules", "build", "dist")]
+            for f in files:
+                if f.endswith(".py"):
+                    with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
+                        self.assertNotIn("ImageMath", fh.read(), f)
