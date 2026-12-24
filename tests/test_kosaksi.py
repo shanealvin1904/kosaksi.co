@@ -180,8 +180,10 @@ def log_in(manager, login):
 
 
 def wipe_config():
-    if os.path.exists(app.CONFIG_PATH):
-        os.remove(app.CONFIG_PATH)
+    # the play journal sits next to the config: wipe it too, or one test's sessions leak into the next
+    for path in (app.CONFIG_PATH, os.path.join(os.path.dirname(app.CONFIG_PATH), "journal.json")):
+        if os.path.exists(path):
+            os.remove(path)
 
 
 @unittest.skipUnless(UNIX, "fake Discord uses a unix socket")
