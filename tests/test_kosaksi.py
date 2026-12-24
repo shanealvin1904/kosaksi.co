@@ -3987,3 +3987,13 @@ class TestMains(Base):
         with urllib.request.urlopen(req) as r:
             self.assertEqual(json.loads(r.read())["main"]["name"], "Ellie")
         self.assertEqual(self.m.cfg["main"], "ellie")
+
+class TestPillowUse(unittest.TestCase):
+    def test_imagemath_is_never_used(self):
+        # the security check skips Pillow's CVE-2026-137940 because it lives only in ImageMath: keep it that way
+        for root, dirs, files in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if d not in (".git", "tests", "node_modules", "build", "dist")]
+            for f in files:
+                if f.endswith(".py"):
+                    with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
+                        self.assertNotIn("ImageMath", fh.read(), f)
