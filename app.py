@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,6 +33,8 @@ import finder
 import glow
 import games_db
 import journal
+import moments
+import social
 import stats
 import appwindow
 import tray
@@ -80,7 +83,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.8.0"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.10.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -179,7 +182,15 @@ def load_config():
     return cfg
 
 
+_SAVE_LOCK = threading.Lock()
+
+
 def save_config(cfg):
+    with _SAVE_LOCK:                  # the app and the Friends sync both save; one at a time
+        _save_config(cfg)
+
+
+def _save_config(cfg):
     tmp = CONFIG_PATH + ".tmp"
     # the file holds the Discord login, so only this user may read it
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -564,6 +575,18 @@ def _clip(text, n=128):
     return text[:n]
 
 
+NEWER_FIELDS = ("name", "status_display_type", "instance", "details_url", "state_url")
+NEWER_ASSETS = ("large_url", "small_url")
+
+
+def _classic(activity):
+    """The card without the fields an older Discord may refuse (the game's name, clickable links)."""
+    slim = {k: v for k, v in activity.items() if k not in NEWER_FIELDS}
+    if "assets" in slim:
+        slim["assets"] = {k: v for k, v in slim["assets"].items() if k not in NEWER_ASSETS}
+    return slim
+
+
 # ---------------------------------------------------------------- presence
 class PresenceManager:
     """Owns the Discord connection, the current game, the timer and the slideshow."""
@@ -580,6 +603,12 @@ class PresenceManager:
         self.compat_until = 0         # while set, send the classic card: this Discord rejected the newer fields
         self.hidden = False           # "Hide from Discord": the session goes on, the card is off your profile
         self.away_paused = False      # paused because you've been away from the computer for a while
+        self.moment = None            # a milestone showing on the card for a few minutes: {id, text, until, ...}
+        self.moment_log = []          # the latest milestones, newest last, for the panel to celebrate
+        self._players = {}            # Steam app id -> (when asked, players right now or None)
+        self._players_busy = set()
+        self.social = social.Client(self.cfg, lambda: save_config(self.cfg))
+        self._now_sent = 0            # when Friends was last told what you're playing
         self._auth = None
         self.auth_error = ""
         self.last_push = 0
@@ -623,7 +652,7 @@ class PresenceManager:
                     if attempt == 1:
                         continue
                     raise
-                slim = {k: v for k, v in activity.items() if k not in ("name", "status_display_type", "instance")}
+                slim = _classic(activity)
                 if slim == activity:
                     raise
                 ipc.set_activity(slim)
@@ -638,7 +667,7 @@ class PresenceManager:
 
     def _compat(self, activity):
         if self.compat_mode:
-            return {k: v for k, v in activity.items() if k not in ("name", "status_display_type", "instance")}
+            return _classic(activity)
         return activity
 
     # -- login (Discord OAuth2)
@@ -698,6 +727,8 @@ class PresenceManager:
             self.cfg["account"] = None
             self.cfg["auth"] = None
             save_config(self.cfg)
+        if self.social.joined:                # someone else may log in next: end the Friends session too
+            threading.Thread(target=self.social._quietly, args=(self.social.leave,), daemon=True).start()
         if revoke and tok:
             threading.Thread(target=lambda: self.auth().revoke(tok), daemon=True).start()
 
@@ -915,6 +946,46 @@ class PresenceManager:
             return None
         return {"image": link, "text": "Character DNA: %s · %d%%" % (c["name"], d["match"])}
 
+    # -- your main: a video game character you play as, for every game or one per game
+    def main_of(self, g=None):
+        """The character id you main in this game (its own pick first, then your main for everything), or None."""
+        for cid in ((g or {}).get("main"), self.cfg.get("main")):
+            if cid in dna.BY_ID:
+                return cid
+        return None
+
+    def main_badge(self, g):
+        cid = self.main_of(g)
+        if not cid or self.cfg.get("main_badge") is False:
+            return None
+        link = (self.cfg.get("emblem_links") or {}).get(cid)
+        if not link:
+            self._host_emblem(cid)                 # appears on the card once it's hosted
+            return None
+        c = dna.BY_ID[cid]
+        return {"image": link, "text": "Main: %s · %s" % (c["name"], c["game"])}
+
+    def set_main(self, cid, uid=None, badge=None):
+        """Pick your main for every game (uid None) or for one game; empty clears it."""
+        cid = cid if cid in dna.BY_ID else ""
+        with self.lock:
+            if badge is not None:
+                self.cfg["main_badge"] = bool(badge)
+            if uid:
+                for g in self.cfg.get("library", []):
+                    if g.get("uid") == uid:
+                        g["main"] = cid
+                if self.game and self.game.get("uid") == uid:
+                    self.game["main"] = cid
+            else:
+                self.cfg["main"] = cid
+            save_config(self.cfg)
+            if self.game:
+                self._push()
+                self.tell_friends(self.game)
+        self.social.later(self.social.send_profile, {"stats": self.friends_totals()})
+        return dna.card(cid)
+
     def _host_emblem(self, cid):
         """Upload a character's emblem (packed inside the app) to ImgBB once, so Discord can always show it."""
         busy = self.__dict__.setdefault("_emblem_busy", set())
@@ -961,12 +1032,22 @@ class PresenceManager:
         if image:
             assets["large_image"] = image
             assets["large_text"] = _clip(g.get("large_text") or g.get("name"))
-        badge = self.dna_badge()
+        badge = self.main_badge(g) or self.dna_badge()
         if g.get("small_image"):
             assets["small_image"] = g["small_image"]
             assets["small_text"] = _clip(g.get("small_text") or "PC")
-        elif badge:                      # Character DNA in the corner of the poster, if switched on
+        elif badge:                      # your main (or Character DNA) in the corner of the poster                      # Character DNA in the corner of the poster, if switched on
             assets["small_image"], assets["small_text"] = badge["image"], _clip(badge["text"])
+        details = self.card_line(g)
+        if details:
+            act["details"] = _clip(details)
+        link = moments.link_of(g)
+        if link:                         # clicking the poster or the lines under the name opens this
+            if "large_image" in assets:
+                assets["large_url"] = link
+            for line in ("details", "state"):
+                if act.get(line):
+                    act[line + "_url"] = link
         if assets:
             act["assets"] = assets
         buttons = []
@@ -976,6 +1057,160 @@ class PresenceManager:
         if buttons:
             act["buttons"] = buttons
         return {k: v for k, v in act.items() if v is not None}
+
+    # -- what makes the card feel alive: a milestone for a few minutes, otherwise the live player count
+    def moments_mode(self):
+        m = self.cfg.get("moments_mode")
+        return m if m in moments.MODES else "card"
+
+    def card_line(self, g, now=None):
+        """The line just under the game's name: a fresh milestone, or how many others are playing, or nothing."""
+        now = time.time() if now is None else now
+        mo = self.moment
+        if mo and now < mo["until"] and self.moments_mode() == "card" and mo.get("uid") == g.get("uid"):
+            return mo["text"]
+        if g.get("players"):
+            sid = moments._steam_id(g)
+            seen = self._players.get(sid) if sid else None
+            return moments.player_line(g["players"], seen[1] if seen else None)
+        return None
+
+    def players_now(self, sid, now=None, wait=False):
+        """Players on Steam right now for this game, asked again every few minutes (in the background unless wait)."""
+        now = time.time() if now is None else now
+        try:
+            sid = int(sid)
+        except (TypeError, ValueError):
+            return None
+        if sid <= 0:
+            return None
+        seen = self._players.get(sid)
+        if (not seen or now - seen[0] >= moments.PLAYERS_EVERY) and sid not in self._players_busy:
+            self._players_busy.add(sid)
+            if seen is None:                       # remember we asked, so a slow answer isn't asked for twice
+                self._players[sid] = (now, None)
+
+            def work():
+                try:
+                    n = games_db.steam_players(sid)
+                    with self.lock:
+                        old = (self._players.get(sid) or (0, None))[1]
+                        self._players[sid] = (now, n if n is not None else old)
+                        g = self.game
+                        if g and g.get("players") and moments._steam_id(g) == sid and n != old:
+                            self._push()           # the new number shows straight away
+                finally:
+                    self._players_busy.discard(sid)
+            if wait:
+                work()
+            else:
+                threading.Thread(target=work, daemon=True).start()
+        seen = self._players.get(sid)
+        return seen[1] if seen else None
+
+    def check_moments(self, now=None):
+        """Look for a milestone the game you're playing just reached; celebrate it in the app and on the card."""
+        now = time.time() if now is None else now
+        if self.moments_mode() == "off":
+            return None
+        with self.lock:
+            g = self.game
+            if not g:
+                return None
+            sessions = self.journal.sessions(now)
+            seen = set(self.cfg.get("moments_seen") or [])
+            if not self.cfg.get("moments_ready"):
+                # first run with moments: everything reached before now was reached without them
+                seen |= moments.already_reached(sessions, now)
+                seen |= {m["id"] for m in moments.detect(sessions, g, now)}
+                self.cfg["moments_ready"] = True
+                self.cfg["moments_seen"] = sorted(seen)[-2000:]
+                save_config(self.cfg)
+                return None
+            fresh = [m for m in moments.detect(sessions, g, now) if m["id"] not in seen]
+            if not fresh:
+                return None
+            self.cfg["moments_seen"] = (list(self.cfg.get("moments_seen") or []) + [m["id"] for m in fresh])[-2000:]
+            save_config(self.cfg)
+            try:
+                minutes = int(self.cfg.get("moment_minutes") or 5)
+            except (TypeError, ValueError):
+                minutes = 5
+            minutes = minutes if minutes in moments.MOMENT_MINUTES else 5
+            for m in fresh:
+                m["game"], m["uid"], m["poster"] = g.get("name"), g.get("uid"), g.get("custom_image") or g.get("poster")
+            self.moment_log = (self.moment_log + fresh)[-12:]
+            best = fresh[-1]                      # the biggest one reached just now goes on the card
+            self.moment = dict(best, until=now + 60 * minutes)
+            if self.moments_mode() == "card":
+                self._push()
+            return fresh
+
+    # -- Diary and Friends
+    def diary(self):
+        return social.diary(self.journal.sessions(), self.cfg.get("library") or [], self.cfg.get("diary") or {})
+
+    def save_entry(self, d):
+        """Rate, heart or review a game in your diary; shared with friends if you've joined."""
+        e = social.clean_entry(d)
+        with self.lock:
+            entries = self.cfg.setdefault("diary", {})
+            entries[e["uid"]] = dict(e, updated=int(time.time()))
+            save_config(self.cfg)
+        row = next((x for x in self.diary() if x["uid"] == e["uid"]), dict(e, hours=0))
+        self.social.later(self.social.send_entry, row)
+        return row
+
+    def set_top4(self, uids):
+        uids = [str(u)[:120] for u in (uids or []) if u][:4]
+        with self.lock:
+            self.cfg["top4"] = uids
+            save_config(self.cfg)
+        self.social.later(self.social.send_profile, {"top4": self.top4()})
+        return self.top4()
+
+    def top4(self):
+        rows = {x["uid"]: x for x in self.diary()}
+        return [{"uid": u, "name": rows[u]["name"], "poster": rows[u]["poster"]} for u in self.cfg.get("top4") or []
+                if u in rows]
+
+    def friends_totals(self):
+        rows = self.diary()
+        d = dna.character_dna(self.journal.sessions())
+        return {"hours": round(sum(x["hours"] for x in rows)), "games": sum(1 for x in rows if x["sessions"]),
+                "dna": d["character"]["name"] if d.get("ready") else "", "main": self.cfg.get("main") or ""}
+
+    def join_friends(self):
+        tok = (self.cfg.get("auth") or {}).get("access_token")
+        if not tok:
+            raise social.SocialError("Log in with Discord first.", 401)
+        me = self.social.join(tok)
+        try:
+            me = self.social.send_profile({"top4": self.top4(), "stats": self.friends_totals()})
+        except social.SocialError:
+            pass
+        shared = [x for x in self.diary() if social.worth_sharing(x)]
+        with self.social.lock:
+            self.social.state["pending"] = [x["uid"] for x in shared]
+        self.social.later(self.sync_friends, social.SYNC_AT_JOIN)
+        if self.game:
+            self.tell_friends(self.game)
+        return me
+
+    def sync_friends(self, most=20):
+        """Send diary entries that couldn't be sent before, and keep your totals up to date."""
+        pending = list(self.social.state.get("pending") or [])[:most]
+        rows = {x["uid"]: x for x in self.diary()}
+        for uid in pending:
+            if uid in rows:
+                self.social.send_entry(rows[uid])
+            else:
+                self.social._pending(uid, False)
+        if time.time() - (self.social.state.get("totals_at") or 0) > 6 * 3600:
+            self.social.send_profile({"stats": self.friends_totals(), "top4": self.top4()})
+            with self.social.lock:
+                self.social.state["totals_at"] = int(time.time())
+                save_config(self.cfg)
 
     def start(self, game, auto=False):
         with self.lock:
@@ -997,6 +1232,8 @@ class PresenceManager:
                     save_config(self.cfg)
             self.game = game
             self.journal.begin(game)          # counts as play time even if Discord isn't open
+            if not same_game:
+                self.tell_friends(game)       # friends see it even if Discord isn't open
             if not (same_game and game.get("keep_timer", True)) or not self.started_at:
                 self.started_at = time.time()
             self.frame_index = 0
@@ -1020,14 +1257,26 @@ class PresenceManager:
             self.game = None
             self.started_at = None
             self.started_by_auto = False
+            self.moment = None
             self.journal.end()
+            self.tell_friends(None)
             if self.ipc:
                 self.ipc.clear_activity()
+
+    def tell_friends(self, game):
+        """Friends see what you're playing now (never while it's hidden from Discord)."""
+        if not self.social.joined:
+            return
+        self._now_sent = time.time()
+        self.social.later(self.social.now_playing, dict(game, main=self.main_of(game) or "") if game and not self.hidden else None)
 
     def set_hidden(self, hidden):
         """Hide the card from Discord (or show it again) without ending the session or its timer."""
         with self.lock:
+            was = self.hidden
             self.hidden = bool(hidden)
+            if self.game and was != self.hidden:
+                self.tell_friends(self.game)
             if self.hidden:
                 if self.ipc and self.ipc.connected:
                     self.ipc.clear_activity()
@@ -1080,7 +1329,8 @@ class PresenceManager:
 
     # -- background: slideshow, reconnect, auto-detect
     def _loop(self):
-        last_frame = last_detect = last_retry = last_hello = 0
+        last_frame = last_detect = last_retry = last_hello = last_moment = 0
+        last_social = time.time()
         last_refresh = -10 ** 9
         last_tick = time.time()
         while True:
@@ -1100,6 +1350,17 @@ class PresenceManager:
                     if getattr(self, "_rot_hour", None) not in (None, hour):
                         self._push()
                     self._rot_hour = hour
+            if self.game and now - last_moment >= 30:
+                last_moment = now
+                self.check_moments(now)
+            with self.lock:
+                g = self.game
+                if g and g.get("players") and moments._steam_id(g):
+                    self.players_now(moments._steam_id(g), now)
+                if self.moment and now >= self.moment["until"]:
+                    self.moment = None
+                    if g:
+                        self._push()               # back to the usual card once the moment has had its minutes
             with self.lock:
                 g = self.game
                 if g and g.get("style") == "slideshow":
@@ -1121,6 +1382,12 @@ class PresenceManager:
                         self._client(self.default_client_id())
                     except DiscordIPCError:
                         pass
+            if self.social.joined and social.base_url():
+                if self.game and not self.hidden and now - self._now_sent > social.NOW_EVERY:
+                    self.tell_friends(self.game)
+                if now - last_social > 300:
+                    last_social = now
+                    self.social.later(self.sync_friends)
             if self.logged_in and now - last_refresh > 3600:
                 last_refresh = now
                 self.refresh_login()
@@ -1183,6 +1450,8 @@ class PresenceManager:
             return {
                 "config": {k: self.cfg.get(k) for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge")},
                 "dna_badge": self.dna_badge(),
+                "main": dna.card(self.cfg.get("main")), "main_badge": self.cfg.get("main_badge") is not False,
+                "main_now": dna.card(self.main_of(self.game)) if self.game else None,
                 "community_posters": bool(games_db.sgdb_key_for(self.cfg.get("sgdb_key", ""))),
                 "gif_search": bool(games_db.BUILT_IN_KLIPY_KEY),
                 "edition": edition.state(self.cfg),
@@ -1195,6 +1464,9 @@ class PresenceManager:
                 "current": self.game,
                 "started_at": self.started_at,
                 "hidden": self.hidden, "away_paused": self.away_paused,
+                "moments": self.moment_log[-6:], "moments_mode": self.moments_mode(),
+                "moment_minutes": int(self.cfg.get("moment_minutes") or 5),
+                "players": (self._players.get(moments._steam_id(self.game)) or (0, None))[1] if self.game else None,
                 "away_minutes": int(self.cfg.get("away_minutes") or 0),
                 "still_playing_in": self._still_playing_in(),
                 "auto": self.started_by_auto,
@@ -1373,6 +1645,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
         elif u.path == "/api/updates":
             self._json(updates_info(manager.updates.info()))
+        elif u.path == "/api/players":
+            try:
+                sid = int((q.get("id") or ["0"])[0])
+            except ValueError:
+                sid = 0
+            n = manager.players_now(sid, wait=True) if sid > 0 else None
+            self._json({"count": n, "styles": {k: moments.player_line(k, n) for k in moments.PLAYER_STYLES}})
         elif u.path == "/api/stats":
             self._json(stats.playtime(manager.journal.sessions(), manager.cfg.get("library") or []))
         elif u.path == "/api/year":
@@ -1386,6 +1665,31 @@ class Handler(BaseHTTPRequestHandler):
                                        if time.localtime(s["start"]).tm_year == year])
                 review["dna"] = d.get("character") if d.get("ready") else None
             self._json(review)
+        elif u.path == "/api/characters":
+            game = (q.get("game") or [""])[0][:120]
+            sug = dna.suggested(game)
+            chars = [dna.card(c["id"]) for c in dna.CHARACTERS]
+            self._json({"characters": sorted(chars, key=lambda c: (c["id"] not in sug, c["name"])), "suggested": sug,
+                        "main": manager.cfg.get("main") or ""})
+        elif u.path == "/api/diary":
+            self._json({"entries": manager.diary(), "top4": manager.top4()})
+        elif u.path == "/api/social":
+            st = manager.social.state
+            self._json({"available": bool(social.base_url()), "joined": manager.social.joined, "me": st.get("me"),
+                        "pending": len(st.get("pending") or [])})
+        elif u.path.startswith("/api/social/"):
+            what = u.path[len("/api/social/"):]
+            one = lambda k: (q.get(k) or [""])[0]
+            routes = {"feed": lambda: "/v1/feed" + ("?before=%d" % int(one("before")) if one("before").isdigit() else ""),
+                      "search": lambda: "/v1/search?" + urllib.parse.urlencode({"q": one("q")[:40]}),
+                      "user": lambda: "/v1/users/" + urllib.parse.quote(one("id") or "x", safe="") if one("id") else "/v1/me",
+                      "following": lambda: "/v1/me/following", "followers": lambda: "/v1/me/followers"}
+            if what not in routes:
+                return self._json({"error": "Not here."}, 404)
+            try:
+                self._json(manager.social.request("GET", routes[what]()))
+            except social.SocialError as e:
+                self._json({"error": str(e), "joined": manager.social.joined}, e.status or 502)
         elif u.path == "/api/dna":
             self._json(dna.character_dna(manager.journal.sessions()))
         elif u.path == "/api/roadmap":
@@ -1561,6 +1865,19 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     m = 0
                 manager.cfg["away_minutes"] = m if m in AWAY_CHOICES else 0
+            if "moments_mode" in data:
+                manager.cfg["moments_mode"] = data["moments_mode"] if data["moments_mode"] in moments.MODES else "card"
+                if manager.cfg["moments_mode"] != "card" and manager.moment:
+                    with manager.lock:
+                        manager.moment = None
+                        if manager.game:
+                            manager._push()
+            if "moment_minutes" in data:
+                try:
+                    m = int(data["moment_minutes"])
+                except (TypeError, ValueError):
+                    m = 5
+                manager.cfg["moment_minutes"] = m if m in moments.MOMENT_MINUTES else 5
             save_config(manager.cfg)
             if "dna_badge" in data and manager.game:
                 try:
@@ -1583,6 +1900,41 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True})
             except DiscordIPCError as e:
                 self._json({"ok": False, "error": str(e)}, 400)
+        elif path == "/api/diary":
+            try:
+                self._json({"ok": True, "entry": manager.save_entry(data)})
+            except ValueError as e:
+                self._json({"ok": False, "error": str(e)}, 400)
+        elif path == "/api/main":
+            self._json({"ok": True, "main": manager.set_main(str(data.get("id") or ""), data.get("uid") or None,
+                                                             data.get("badge"))})
+        elif path == "/api/diary/top4":
+            self._json({"ok": True, "top4": manager.set_top4(data.get("uids"))})
+        elif path.startswith("/api/social/"):
+            what = path[len("/api/social/"):]
+            try:
+                if what == "join":
+                    out = {"me": manager.join_friends()}
+                elif what == "leave":
+                    manager.social.leave(delete=bool(data.get("delete")))
+                    out = {}
+                elif what == "follow":
+                    uid = str(data.get("id") or "")
+                    if not uid.isdigit():
+                        raise social.SocialError("Who's that?", 400)
+                    out = manager.social.request("PUT" if data.get("on") else "DELETE", "/v1/follows/" + uid)
+                elif what == "like":
+                    lid = int(data.get("id"))
+                    out = manager.social.request("PUT" if data.get("on") else "DELETE", "/v1/likes/%d" % lid)
+                elif what == "profile":
+                    out = {"me": manager.social.send_profile({"bio": str(data.get("bio") or "")[:160]})}
+                else:
+                    return self._json({"error": "Not here."}, 404)
+                self._json(dict(out, ok=True))
+            except (TypeError, ValueError):
+                self._json({"ok": False, "error": "That didn't make sense."}, 400)
+            except social.SocialError as e:
+                self._json({"ok": False, "error": str(e), "joined": manager.social.joined}, e.status or 502)
         elif path == "/api/hide":
             manager.set_hidden(bool(data.get("hidden")))
             self._json({"ok": True, "hidden": manager.hidden})

@@ -1,0 +1,10 @@
+# kosaksi.co social on Cloudflare's free plan. Steps: server/README.md
+name = "kosaksi-social"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kosaksi-social"
+database_id = "PASTE-THE-ID-FROM-wrangler-d1-create-HERE"

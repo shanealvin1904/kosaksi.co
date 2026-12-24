@@ -3,6 +3,27 @@
 Each version's notes appear in the app's **Updates** page and in the "What's new" note after updating.
 Write them for your users: short lines, what they can do now.
 
+## 1.10.0
+- **A clickable card.** Friends can click your poster or the lines under the game's name. Pick where it goes for each
+  game in Customize: its Steam page, its SteamDB charts, the game's own page, your own link (your Twitch, say) or
+  nowhere.
+- **See who else is playing.** Show a live line like "Playing with 412k others" under the game's name, in one of
+  four styles. It comes straight from Steam, updates every few minutes, and is for Steam games.
+- **Milestone moments.** 10, 50 or 100 hours in a game, a new longest session, a 7-day streak, a first time playing:
+  kosaksi.co marks the moment in the app and on your Discord card for a few minutes. Choose app only, card too, or
+  off in Settings.
+- **Your diary.** Every game you've played, in one place, newest first. Rate it from half a star to 5 stars, give it
+  a heart, write a review, and pin your top 4. It works with no internet.
+- **Friends** (opening very soon). Join with the Discord login you already have, follow people by their Discord name, and see what they
+  play, rate and review in your feed, with who's playing right now at the top. Like their reviews and visit their
+  profiles: top 4, hours, Character DNA and diary.
+- **Your main.** Pick the character you play as from the Character DNA cast: Kratos, Ellie, Arthur, Aloy and more.
+  Their emblem goes in the corner of your Discord card ("Main: Ellie"), on your Friends profile and next to your
+  name in friends' feeds, and the app wears it too. Pick a different main for each game in Customize: characters
+  from that game come first.
+- **You choose what's shared.** Your name and picture, your diary, your top 4, your hours and what you're playing
+  now (never while it's hidden from Discord). Leave any time from your profile and it's all deleted.
+
 ## 1.8.0
 - **Set your status while you play.** Pick a line like "Ranked grind" or write your own, and show your party size,
   right from the live card. It updates on Discord straight away and the timer keeps running.

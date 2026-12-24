@@ -461,6 +461,18 @@ CHARACTERS = [
 BY_ID = {c["id"]: c for c in CHARACTERS}
 
 
+def card(cid):
+    """What the app, your Discord card and Friends show for a character you pick as your main."""
+    c = BY_ID.get(cid or "")
+    return {"id": c["id"], "name": c["name"], "game": c["game"], "story": c["story"]} if c else None
+
+
+def suggested(game_name):
+    """Characters from this game (or its series) first: they're the natural main for it."""
+    n = (game_name or "").lower()
+    return [c["id"] for c in CHARACTERS if n and c.get("plays") and re.search(c["plays"], n)]
+
+
 # -------------------------------------------------------------------------------------------------------------
 def kinds_of(name, genres):
     """Kinds of game ('open', 'shooter'...) from a game's genre text, or from its name if it has none."""

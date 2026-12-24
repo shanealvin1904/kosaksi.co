@@ -217,6 +217,18 @@ def catalog_lists():
     return [{"id": i, "title": t} for i, t, _ in CATALOG_LISTS]
 
 
+def steam_players(app_id):
+    """How many people are playing a Steam game right now (Steam's free public count, no key), or None."""
+    try:
+        data = _get_json("https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=%d"
+                         % int(app_id), timeout=8)
+        r = data.get("response") or {}
+        n = int(r.get("player_count"))
+        return n if r.get("result") == 1 and n >= 0 else None
+    except Exception:
+        return None
+
+
 def steam_details(app_id):
     data = _get_json("https://store.steampowered.com/api/appdetails?appids=%s&l=english" % int(app_id))
     d = (data.get(str(app_id)) or {}).get("data") or {}

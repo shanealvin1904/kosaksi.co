@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.path.expanduser("~"), ".cache", "ms-playwright"))
 os.environ.setdefault("KOSAKSI_ROADMAP_URL", "http://127.0.0.1:9/roadmap.json")   # use the list built into the app
 import test_kosaksi as T                    # sets up temp folders + fake answers
+import social
+import social_server
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer
 
@@ -83,6 +85,7 @@ for p in patches:
 with mock.patch.object(threading.Thread, "start", lambda *a, **k: None):
     app.manager = app.PresenceManager()
 m = app.manager
+m.cfg["moments_mode"] = "off"      # milestone moments are checked in 4d; elsewhere they'd pop up mid-click
 server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
 URL = "http://127.0.0.1:%d" % server.server_address[1]
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -289,7 +292,8 @@ with sync_playwright() as pw:
     pg.click("#lcPlus")
     check("party size shows on the card", wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("party") or {}).get("size") == [2, 4], 5),
           discord.activity)
-    check("and in the preview", "Ranked (2 of 4)" in pg.inner_text("#pvState"), pg.inner_text("#pvState"))
+    # Discord gets the change before the panel hears back, so give the preview a moment to catch up
+    check("and in the preview", wait(lambda: "Ranked (2 of 4)" in pg.inner_text("#pvState"), 3), pg.inner_text("#pvState"))
     if shots:
         pg.screenshot(path=os.path.join(shots, "4b-live-controls.png"))
     pg.click("#lcHide")
@@ -300,6 +304,81 @@ with sync_playwright() as pw:
     pg.select_option("#lcMax", "0")
     pg.click("#lcChips .chip >> text=Ranked")                 # back to the clean card for the rest of this check
     wait(lambda: isinstance(discord.activity, dict) and not discord.activity.get("state") and "party" not in discord.activity, 5)
+    # 4d. a card that feels alive: clickable, live player count, milestone moments (a Steam game)
+    steam_game = {"uid": "steam:271590", "name": "Grand Theft Auto V", "steam_id": 271590, "source": "Steam",
+                  "poster": "https://cdn/271590/library_600x900.jpg", "style": "poster", "timer": "elapsed", "keep_timer": True,
+                  "status": "", "buttons": []}
+    with m.lock:
+        m.cfg["library"] = [steam_game] + [g for g in m.cfg.get("library", []) if g.get("uid") != steam_game["uid"]]
+    m.start(dict(steam_game))
+    wait(lambda: pg.evaluate("S && S.current && S.current.uid") == steam_game["uid"], 6)    # the panel has caught up
+    check("a Steam game's card is clickable: the poster opens its Steam page",
+          wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("assets") or {}).get("large_url")
+               == "https://store.steampowered.com/app/271590", 3), discord.activity)
+    pg.wait_for_timeout(2500)
+    pg.evaluate("sel=null; go('customize')")
+    pg.wait_for_selector("#plChips .chip", timeout=5000)
+    check("Customize shows where a click on the card goes", pg.input_value("#c_link") == "steam")
+    check("the live count asks Steam (no key) and shows the real number",
+          wait(lambda: "412,318 on Steam now" in pg.inner_text("#plNote"), 5), pg.inner_text("#plNote"))
+    check("five ways to show it, each with the real number",
+          pg.locator("#plChips .chip").count() == 5 and "Playing with 412k others" in pg.inner_text("#plChips")
+          and "One of 412,318 on Steam" in pg.inner_text("#plChips"), pg.inner_text("#plChips"))
+    pg.click("#plChips .chip[data-v=others]")
+    check("picking one shows it in the preview, under the name", pg.inner_text("#pvDetails") == "Playing with 412k others",
+          pg.inner_text("#pvDetails"))
+    pg.select_option("#c_link", "steamdb")
+    check("the link can go to SteamDB instead", "steamdb.info/app/271590/charts" in pg.inner_text("#c_linkHint"))
+    pg.select_option("#c_link", "custom")
+    check("or to your own link", pg.is_visible("#c_linkUrl"))
+    pg.fill("#c_linkUrl", "https://twitch.tv/shane")
+    check("the preview marks what's clickable", "lnk" in (pg.get_attribute("#pvDetails", "class") or "")
+          and "twitch.tv/shane" in (pg.get_attribute("#pvImg", "title") or ""))
+    if shots:
+        pg.locator("#aliveBox").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4d-alive-customize.png"))
+    pg.click("#goLive")
+    check("on Discord: the count under the name, clickable to your link",
+          wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("details") == "Playing with 412k others"
+               and discord.activity.get("details_url") == "https://twitch.tv/shane", 5), discord.activity)
+    # milestone moments: the first time playing a game
+    with m.lock:
+        m.cfg.update(moments_mode="card", moments_ready=True, moments_seen=[])
+    fresh = m.check_moments()
+    check("a milestone is found", fresh and fresh[0]["kind"] == "first", fresh)
+    check("it takes the line under the name on Discord for a few minutes",
+          wait(lambda: isinstance(discord.activity, dict) and "Grand Theft Auto V" in (discord.activity.get("details") or ""), 3),
+          discord.activity)
+    pg.wait_for_selector("#moment.on", timeout=6000)
+    check("the app celebrates it in the corner", fresh and pg.inner_text("#momentText") == fresh[0]["text"]
+          and "NEW GAME" in pg.inner_text("#momentTitle"), pg.inner_text("#moment"))
+    check("and under the live controls", "Latest:" in pg.inner_text("#lcMoment"))
+    pg.wait_for_timeout(700)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4e-moment.png"))
+    pg.click("#moment")
+    check("a click puts it away", wait(lambda: not pg.locator("#moment.on").count(), 3))
+    pg.click("[data-page=settings]"); pg.wait_for_timeout(300)
+    check("Settings: milestone moments are on, on the card for 5 min",
+          pg.input_value("#s_moments") == "card" and pg.input_value("#s_momentMin") == "5")
+    pg.select_option("#s_momentMin", "10")
+    check("how long it stays is saved", wait(lambda: m.cfg.get("moment_minutes") == 10, 3))
+    pg.select_option("#s_moments", "app")
+    check("in the app only takes it off the card straight away", wait(lambda: m.cfg.get("moments_mode") == "app"
+          and isinstance(discord.activity, dict) and discord.activity.get("details") == "Playing with 412k others", 4),
+          discord.activity)
+    if shots:
+        pg.locator("#s_moments").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4f-moments-setting.png"))
+    with m.lock:
+        m.cfg["moments_mode"] = "off"
+        m.cfg["library"] = [g for g in m.cfg["library"] if g.get("uid") != steam_game["uid"]]
+    m.stop()
+    m._auto_detect()                                          # back to GTA VI, found running, for the rest of the check
+    pg.evaluate("sel=null"); pg.click("[data-page=library]")
+    wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("name") == lib[0]["name"], 5)
+    pg.wait_for_timeout(2500)
+
     # 4c. Year in review, with some of this year's play in the journal
     _Y = time.localtime().tm_year
     _T = lambda mo, d, h: time.mktime((_Y, mo, d, h, 0, 0, 0, 0, -1))
@@ -324,6 +403,145 @@ with sync_playwright() as pw:
         import base64 as _b64
         with open(os.path.join(shots, "4d-year-card.png"), "wb") as f:
             f.write(_b64.b64decode(_saved[0][1].split(",", 1)[1]))
+    pg.click(".nav[data-page=library]")
+
+    # 4g. Diary: rate, heart and review what you've played (works with no Friends server)
+    os.environ.pop("KOSAKSI_SOCIAL_URL", None)
+    pg.click(".nav[data-page=diary]")
+    pg.wait_for_selector("#diList .di-row", timeout=5000)
+    check("Diary lists the games you've played", lib[0]["name"] in pg.inner_text("#diList"), pg.inner_text("#diList")[:200])
+    row = pg.locator("#diList .di-row", has_text=lib[0]["name"]).first
+    row.locator("[data-act=review]").click()
+    pg.wait_for_selector("#rv.on", timeout=3000)
+    star = pg.locator("#rvStars i").nth(4)                       # the 5th star, left half: 4½ stars
+    box = star.bounding_box()
+    pg.mouse.click(box["x"] + box["width"] * 0.25, box["y"] + box["height"] / 2)
+    check("half stars: the left half of the 5th star is 4½", pg.locator("#rvStars i.on").count() == 4
+          and pg.locator("#rvStars i.half").count() == 1)
+    pg.click("#rvHeart")
+    pg.fill("#rvText", "Vice City never looked this good.")
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4g-review.png"))
+    pg.click("#rvSave")
+    check("the rating, heart and review are kept", wait(lambda: (m.cfg.get("diary") or {}).get(lib[0]["uid"], {}).get("rating") == 9
+          and m.cfg["diary"][lib[0]["uid"]]["liked"] and "Vice City" in m.cfg["diary"][lib[0]["uid"]]["review"], 4),
+          (m.cfg.get("diary") or {}).get(lib[0]["uid"]))
+    pg.wait_for_timeout(300)
+    pg.locator("#diList .di-row", has_text=lib[0]["name"]).first.locator("[data-act=pin]").click()
+    check("pinned to your top 4", wait(lambda: pg.locator("#diTop .slot.full").count() == 1, 3))
+    pg.click("#diFilter .chip[data-f=reviewed]")
+    check("filters: only reviewed games", pg.locator("#diList .di-row").count() == 1)
+    pg.click("#diFilter .chip[data-f=all]")
+    pg.wait_for_timeout(600)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4h-diary.png"))
+    pg.click(".nav[data-page=friends]")
+    pg.wait_for_timeout(500)
+    check("Friends says it's coming soon while there's no server", "coming soon" in pg.inner_text("#frBox"))
+
+    # 4i. Friends, against the real server (server/worker.js) running on this computer
+    if social_server.node():
+        ME = {"id": "100000000000000001", "username": "shane", "global_name": "Shane", "avatar": None}
+        SHIVA = {"id": "100000000000000002", "username": "shiva", "global_name": "Shiva", "avatar": None}
+        srv = social_server.SocialServer({m.cfg["auth"]["access_token"]: ME, "shiva-token": SHIVA})
+        os.environ["KOSAKSI_SOCIAL_URL"] = srv.url
+        try:
+            shiva = social.Client({}, lambda: None)
+            shiva.join("shiva-token")
+            shiva.request("PUT", "/v1/logs/steam%3A1145360", {"name": "Hades", "poster": "https://cdn/hades.jpg", "rating": 9,
+                                                              "liked": True, "review": "One more run. Always one more run.", "hours": 61})
+            shiva.request("PUT", "/v1/logs/steam%3A367520", {"name": "Hollow Knight", "rating": 10, "hours": 40})
+            shiva.request("PUT", "/v1/me", {"bio": "Roguelikes and long nights.", "top4": [{"uid": "steam:1145360", "name": "Hades",
+                          "poster": "https://cdn/hades.jpg"}], "stats": {"hours": 412, "games": 23, "dna": "Zagreus"},
+                          "now_playing": {"uid": "steam:2868840", "name": "Slay the Spire 2", "poster": "https://cdn/sts2.jpg"}})
+            pg.click(".nav[data-page=diary]"); pg.click(".nav[data-page=friends]")
+            pg.wait_for_selector("#frJoin", timeout=5000)
+            check("Friends explains what joining shares", "Join with Discord" in pg.inner_text("#frBox")
+                  and "never while it's hidden" in pg.inner_text("#frBox"))
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4i-friends-join.png"))
+            pg.click("#frJoin")
+            check("joining uses the Discord login you already have", wait(lambda: m.social.joined, 5))
+            pg.wait_for_selector("#frQ", timeout=5000)
+            pg.fill("#frQ", "shiv")
+            pg.wait_for_selector("#frRes [data-follow]", timeout=5000)
+            pg.click("#frRes [data-follow]")
+            check("follow someone by their Discord name", wait(lambda: shiva.request("GET", "/v1/me")["followers"] == 1, 4))
+            check("your diary was shared when you joined", wait(lambda: any(
+                l["review"] == "Vice City never looked this good." for l in
+                shiva.request("GET", "/v1/users/" + ME["id"])["logs"]), 6))
+            pg.click(".fr-tabs .chip[data-t=feed]")
+            pg.wait_for_selector("#frBody .fr-item", timeout=5000)
+            txt = pg.inner_text("#frBody")
+            check("the feed shows their review and stars", "One more run" in txt and "Hades" in txt, txt[:300])
+            check("and what they're playing now", "Slay the Spire 2" in txt and "LIVE" in txt)
+            pg.locator("#frBody [data-like]").first.click()
+            check("like a review", wait(lambda: any(l["likes"] == 1 for l in shiva.request("GET", "/v1/me")["logs"]), 4))
+            pg.wait_for_timeout(700)
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4j-friends-feed.png"))
+            pg.locator("#frBody [data-user]").first.click()
+            pg.wait_for_selector(".fr-pp .head", timeout=5000)
+            txt = pg.inner_text("#frBody")
+            check("their profile: top 4, totals, bio, diary", "Roguelikes and long nights." in txt and "412" in txt
+                  and "Hollow Knight" in txt and pg.locator(".fr-pp .grid4 div[title]").count() == 1, txt[:300])
+            pg.wait_for_timeout(600)
+            if shots:
+                pg.screenshot(path=os.path.join(shots, "4k-friends-profile.png"))
+            check("friends see what you're playing", wait(lambda: any(
+                u["id"] == ME["id"] for u in (shiva.request("PUT", "/v1/follows/" + ME["id"]) and shiva.request("GET", "/v1/feed"))["playing"]), 4))
+            pg.click(".fr-tabs .chip[data-t=me]")
+            pg.wait_for_selector("#frLeave", timeout=5000)
+            pg.once("dialog", lambda d: d.accept())
+            pg.click("#frLeave")
+            check("leave Friends deletes you there", wait(lambda: not m.social.joined
+                  and not shiva.request("GET", "/v1/search?q=shane")["users"], 5))
+        finally:
+            os.environ.pop("KOSAKSI_SOCIAL_URL", None)
+            srv.close()
+    else:
+        print("SKIP Friends against the real server: Node.js 22 isn't installed")
+
+    # 4l. your main: a character you play as, from Character DNA's cast, everywhere or per game
+    pg.click(".nav[data-page=library]"); pg.wait_for_timeout(300)
+    pg.click("#mainChip")
+    pg.wait_for_selector("#mp.on .mp-card", timeout=5000)
+    check("the main picker shows the whole cast", pg.locator("#mp .mp-card").count() == len(app.dna.CHARACTERS))
+    pg.fill("#mpQ", "last of us")
+    check("search by character or game", pg.locator("#mp .mp-card").count() == 1 and "Ellie" in pg.inner_text("#mpBody"))
+    pg.fill("#mpQ", "")
+    pg.dispatch_event("#mpQ", "input")
+    pg.wait_for_timeout(500)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4l-main-picker.png"))
+    pg.click("#mp .mp-card[data-id=ellie]")
+    check("pick a main", wait(lambda: m.cfg.get("main") == "ellie", 4))
+    check("the app shows your main", wait(lambda: pg.inner_text("#mainChipName") == "Ellie", 4)
+          and pg.evaluate("document.body.classList.contains('has-main')"))
+    check("and so does your Discord card", wait(lambda: isinstance(discord.activity, dict) and
+          (discord.activity.get("assets") or {}).get("small_text") == "Main: Ellie · The Last of Us", 6), discord.activity)
+    pg.wait_for_timeout(800)
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "4m-main-app.png"))
+    pg.evaluate("sel=null; go('customize')")
+    pg.wait_for_selector("#gmNow b", timeout=5000)
+    check("Customize: your main in this game, Ellie until you pick one", "Ellie" in pg.inner_text("#gmNow"))
+    pg.click("#gmPick")
+    pg.wait_for_selector("#mp.on .mp-card", timeout=5000)
+    check("for this game: titled for it, with the whole cast to pick from (GTA VI has no cast member yet)",
+          "YOUR MAIN IN GRAND THEFT AUTO VI" in pg.inner_text("#mpKicker") and "THE CAST" in pg.inner_text("#mpBody")
+          and pg.locator("#mp .mp-card").count() == len(app.dna.CHARACTERS), pg.inner_text("#mpBody")[:120])
+    pg.click("#mp .mp-card[data-id=cj]")
+    check("a main for just this game", wait(lambda: (next((g for g in m.cfg.get("library", []) if g.get("uid") == lib[0]["uid"]), {})
+          .get("main") == "cj") and m.cfg.get("main") == "ellie", 4))
+    check("which is the one on the card while it's live", wait(lambda: isinstance(discord.activity, dict) and
+          ((discord.activity.get("assets") or {}).get("small_text") or "").startswith("Main: CJ"), 6), discord.activity)
+    pg.wait_for_timeout(600)
+    if shots:
+        pg.locator("#gmBox").scroll_into_view_if_needed()
+        pg.screenshot(path=os.path.join(shots, "4n-main-per-game.png"))
+    m.set_main("", uid=lib[0]["uid"])
+    m.set_main("")                                            # back to no main for the rest of the check
     pg.click(".nav[data-page=library]")
 
     # 5. customise it

@@ -107,6 +107,8 @@ def fake_get_json(url, timeout=10, headers=None):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["gsrsearch"][0].lower()
         hits = [p for p in WIKI if any(w in p["title"].lower() for w in q.replace(" video game", "").split())]
         return {"query": {"pages": hits}} if hits else {"batchcomplete": True}
+    if "ISteamUserStats/GetNumberOfCurrentPlayers" in url:
+        return {"response": {"player_count": 412318, "result": 1}}
     if "ISteamChartsService/GetMostPlayedGames" in url:
         return {"response": {"ranks": [{"rank": 1, "appid": 730, "peak_in_game": 1500000}, {"rank": 2, "appid": 1675200, "peak_in_game": 5},
                                        {"rank": 3, "appid": 570, "peak_in_game": 700000}]}}
@@ -3610,6 +3612,381 @@ class TestYearInReview(unittest.TestCase):
         self.assertTrue(p1.endswith("kosaksi.co 2026 in games.png"))
         self.assertTrue(p2.endswith("kosaksi.co 2026 in games (2).png"))        # never overwrites
 
+
+# ----------------------------------------------------------------- a card that feels alive (1.9.0)
+import moments                               # noqa: E402
+
+
+class TestClickableCard(Base):
+    def test_steam_game_links_to_its_steam_page_by_default(self):
+        self.m.start(self.game(steam_id=271590, status="Ranked"))
+        a = self.discord.activity
+        self.assertEqual(a["assets"]["large_url"], "https://store.steampowered.com/app/271590")
+        self.assertEqual(a["state_url"], "https://store.steampowered.com/app/271590")
+        self.assertNotIn("details_url", a)                       # no line there, so no link
+
+    def test_every_choice(self):
+        g = self.game(steam_id=271590, url="https://www.rockstargames.com/VI", card_link_url="https://twitch.tv/shane")
+        links = {c: moments.link_of(dict(g, card_link=c)) for c in moments.LINKS}
+        self.assertEqual(links, {"none": None, "steam": "https://store.steampowered.com/app/271590",
+                                 "steamdb": "https://steamdb.info/app/271590/charts/",
+                                 "page": "https://www.rockstargames.com/VI", "custom": "https://twitch.tv/shane"})
+        self.assertIsNone(moments.link_of(self.game()))                       # not on Steam: off unless you choose
+        for bad in ("javascript:alert(1)", "http://plain.example", "https://a.b/" + "x" * 600, "https://a.b/\"><x"):
+            self.assertIsNone(moments.link_of({"card_link": "custom", "card_link_url": bad}), bad)
+        self.assertIsNone(moments.link_of({"card_link": "steam", "steam_id": "nope"}))
+
+    def test_off_means_no_links(self):
+        self.m.start(self.game(steam_id=271590, status="Ranked", card_link="none"))
+        a = self.discord.activity
+        self.assertNotIn("state_url", a)
+        self.assertNotIn("large_url", a["assets"])
+
+    def test_older_discord_gets_the_card_without_links(self):
+        slim = app._classic({"type": 0, "name": "X", "state": "Ranked", "state_url": "https://a.b", "details_url": "https://a.b",
+                             "assets": {"large_image": "https://p", "large_url": "https://a.b"}})
+        self.assertEqual(slim, {"type": 0, "state": "Ranked", "assets": {"large_image": "https://p"}})
+
+
+class TestPlayerCount(Base):
+    def test_wordings(self):
+        self.assertEqual(moments.player_line("others", 412319), "Playing with 412k others")
+        self.assertEqual(moments.player_line("others", 2), "Playing with 1 other")
+        self.assertEqual(moments.player_line("now", 1250000), "1.2M playing right now")
+        self.assertEqual(moments.player_line("one_of", 412318), "One of 412,318 on Steam")
+        self.assertEqual(moments.player_line("online", 3400), "3.4k in-game on Steam")
+        self.assertEqual(moments.player_line("online", 1000), "1k in-game on Steam")
+        for style, n in (("", 5000), ("others", None), ("others", 1), ("nope", 5000), ("now", "x")):
+            self.assertIsNone(moments.player_line(style, n))
+
+    def test_steams_free_count_without_a_key(self):
+        seen = []
+
+        def fake(url, timeout=10, headers=None):
+            seen.append(url)
+            return {"response": {"player_count": 412318, "result": 1}}
+        with mock.patch.object(games_db, "_get_json", fake):
+            self.assertEqual(games_db.steam_players(271590), 412318)
+        self.assertEqual(seen, ["https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=271590"])
+        self.assertNotIn("key=", seen[0])
+        with mock.patch.object(games_db, "_get_json", side_effect=OSError("offline")):
+            self.assertIsNone(games_db.steam_players(271590))
+        with mock.patch.object(games_db, "_get_json", return_value={"response": {"result": 42}}):
+            self.assertIsNone(games_db.steam_players(271590))
+
+    def test_on_the_card_under_the_name_and_the_status_stays(self):
+        with mock.patch.object(games_db, "steam_players", return_value=412318):
+            self.assertEqual(self.m.players_now(271590, wait=True), 412318)
+        self.m.start(self.game(steam_id=271590, players="others", status="Ranked"))
+        a = self.discord.activity
+        self.assertEqual((a["details"], a["state"]), ("Playing with 412k others", "Ranked"))
+        self.assertEqual(a["details_url"], "https://store.steampowered.com/app/271590")
+
+    def test_off_by_default_and_unknown_count_shows_nothing(self):
+        self.m.start(self.game(steam_id=271590))
+        self.assertNotIn("details", self.discord.activity)
+        self.m.start(self.game(steam_id=999, players="now"))                 # not asked yet
+        self.assertNotIn("details", self.discord.activity)
+
+    def test_asked_again_only_every_few_minutes(self):
+        calls = []
+        with mock.patch.object(games_db, "steam_players", lambda sid: calls.append(sid) or 100):
+            self.m.players_now(271590, now=1000, wait=True)
+            self.m.players_now(271590, now=1000 + 60, wait=True)
+            self.m.players_now(271590, now=1000 + moments.PLAYERS_EVERY + 1, wait=True)
+        self.assertEqual(len(calls), 2)
+
+    def test_a_failed_ask_keeps_the_last_number(self):
+        with mock.patch.object(games_db, "steam_players", return_value=500):
+            self.m.players_now(271590, now=1000, wait=True)
+        with mock.patch.object(games_db, "steam_players", return_value=None):
+            self.assertEqual(self.m.players_now(271590, now=2000, wait=True), 500)
+
+
+class TestMilestoneMoments(Base):
+    H = 3600
+
+    def setUp(self):
+        super().setUp()
+        self.m.cfg["moments_ready"] = True          # as if moments were already on before these sessions
+
+    def play(self, secs, start, uid="exe:gta6.exe", name="Grand Theft Auto VI"):
+        with self.m.journal.lock:
+            self.m.journal.data["sessions"].append({"uid": uid, "name": name, "start": int(start), "end": int(start + secs),
+                                                    "secs": int(secs)})
+
+    def test_first_time_playing(self):
+        self.m.start(self.game())
+        fresh = self.m.check_moments()
+        self.assertEqual([m["kind"] for m in fresh], ["first"])
+        self.assertIn("Grand Theft Auto VI", self.discord.activity["details"])
+        self.assertIsNone(self.m.check_moments())                         # once only
+
+    def test_passing_100_hours_goes_on_the_card_for_a_few_minutes(self):
+        now = time.time()
+        self.play(99.5 * self.H, now - 400 * 86400)
+        self.m.start(self.game(steam_id=271590, players="others"))
+        self.m.cfg["moments_seen"] = sorted(moments.already_reached(self.m.journal.sessions(now), now))
+        with self.m.journal.lock:                                          # 40 minutes into tonight's session
+            self.m.journal.data["open"]["start"] = now - 40 * 60
+        fresh = self.m.check_moments(now)
+        self.assertEqual([(m["kind"], m["id"]) for m in fresh], [("hours", "hours:exe:gta6.exe:100")])
+        self.assertIn("100", self.discord.activity["details"])
+        self.assertEqual(self.discord.activity["details_url"], "https://store.steampowered.com/app/271590")
+        self.assertEqual(self.m.state()["moments"][-1]["text"], fresh[0]["text"])
+        self.assertEqual(self.m.card_line(self.m.game, now + 6 * 60), None)   # 5 minutes later: back to normal
+
+    def test_wordings_vary_but_each_moment_always_reads_the_same(self):
+        texts = {moments._moment("hours", "hours:g%d:50" % i, 0, game="Hades", h=50)["text"] for i in range(40)}
+        self.assertGreater(len(texts), 2)
+        self.assertTrue(all("50" in t and "Hades" in t for t in texts))
+        a = moments._moment("hours", "hours:x:50", 0, game="Hades", h=50)["text"]
+        self.assertEqual(a, moments._moment("hours", "hours:x:50", 99, game="Hades", h=50)["text"])
+
+    def test_new_longest_session(self):
+        now = time.time()
+        for i in range(3):
+            self.play(2 * self.H, now - (i + 3) * 86400, uid="x:hades", name="Hades")
+        sessions = self.m.journal.sessions(now) + [{"uid": "exe:gta6.exe", "name": "Grand Theft Auto VI",
+                                                    "start": int(now - 2.5 * self.H), "secs": int(2.5 * self.H), "live": True}]
+        kinds = {m["kind"]: m for m in moments.detect(sessions, self.game(), now)}
+        self.assertIn("longest", kinds)
+        self.assertIn("2h 30m", kinds["longest"]["text"])
+        short = sessions[:-1] + [dict(sessions[-1], secs=int(1.5 * self.H))]
+        self.assertNotIn("longest", {m["kind"] for m in moments.detect(short, self.game(), now)})
+
+    def test_streak(self):
+        T = lambda days_ago, h=20: time.mktime(time.localtime(time.time() - days_ago * 86400)[:3] + (h, 0, 0, 0, 0, -1))
+        sessions = [{"uid": "x", "name": "Hades", "start": int(T(d)), "secs": 1800} for d in range(7)]
+        ids = [m["id"] for m in moments.detect(sessions, {"uid": "x", "name": "Hades"}, now=T(0) + 1800)
+               if m["kind"] == "streak"]
+        self.assertEqual([i.split(":")[1] for i in ids], ["3", "7"])
+        gap = [s for i, s in enumerate(sessions) if i != 2]                   # missed a day: a 2-day streak
+        self.assertFalse([m for m in moments.detect(gap, {"uid": "x"}, now=T(0) + 1800) if m["kind"] == "streak"])
+
+    def test_updating_doesnt_set_off_old_milestones(self):
+        self.m.cfg["moments_ready"] = False
+        now = time.time()
+        self.play(120 * self.H, now - 30 * 86400)
+        self.m.start(self.game())
+        self.assertIsNone(self.m.check_moments(now))
+        self.assertIsNone(self.m.check_moments(now))
+        self.assertTrue(self.m.cfg["moments_ready"])
+        self.assertNotIn("details", self.discord.activity)
+
+    def test_app_only_and_off(self):
+        self.m.cfg["moments_mode"] = "app"
+        self.m.start(self.game())
+        self.assertTrue(self.m.check_moments())
+        self.assertNotIn("details", self.discord.activity)              # celebrated in the app, not on Discord
+        self.m.cfg["moments_mode"] = "off"
+        self.m.start(self.game(uid="exe:other", name="Hades"))
+        self.assertIsNone(self.m.check_moments())
+
+    def test_stopping_clears_the_moment(self):
+        self.m.start(self.game())
+        self.m.check_moments()
+        self.m.stop()
+        self.assertIsNone(self.m.moment)
+
+
+# ----------------------------------------------------------------- Diary and Friends (Letterboxd for games)
+import social                                # noqa: E402
+import social_server                         # noqa: E402
+
+
+class TestDiary(unittest.TestCase):
+    def test_every_game_played_with_hours_and_your_rating(self):
+        sessions = [{"uid": "a", "name": "Hades", "start": 1000, "secs": 3600},
+                    {"uid": "a", "name": "Hades", "start": 9000, "secs": 1800},
+                    {"uid": "b", "name": "Elden Ring", "start": 5000, "secs": 7200}]
+        lib = [{"uid": "a", "name": "Hades", "poster": "https://p/hades.jpg", "steam_id": 1145360}]
+        entries = {"a": {"rating": 9, "liked": True, "review": "One more run", "updated": 20000},
+                   "c": {"name": "Tetris", "rating": 10, "updated": 15000}}           # rated, never played here
+        rows = social.diary(sessions, lib, entries)
+        self.assertEqual([r["uid"] for r in rows], ["a", "c", "b"])                   # most recent first
+        a = rows[0]
+        self.assertEqual((a["hours"], a["sessions"], a["rating"], a["liked"], a["poster"], a["steam_id"]),
+                         (1.5, 2, 9, True, "https://p/hades.jpg", 1145360))
+        self.assertEqual(rows[2]["rating"], 0)
+
+    def test_entries_are_tidied(self):
+        e = social.clean_entry({"uid": "a", "name": "Hades", "rating": 14, "review": " x " * 2000, "poster": "javascript:x",
+                                "steam_id": "nope", "liked": 1})
+        self.assertEqual((e["rating"], len(e["review"]), e["poster"], e["steam_id"], e["liked"]), (10, 2000, "", 0, True))
+        self.assertEqual(social.clean_entry({"uid": "a", "name": "A", "rating": 7.6})["rating"], 8)
+        with self.assertRaises(ValueError):
+            social.clean_entry({"uid": "", "name": "A"})
+
+    def test_only_a_safe_server_address(self):
+        for url, ok in (("https://kosaksi-social.example.workers.dev", True), ("http://127.0.0.1:8787", True),
+                        ("http://evil.example", False), ("ftp://x", False), ("", False)):
+            with mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": url}):
+                self.assertEqual(bool(social.base_url()), ok, url)
+
+
+@unittest.skipUnless(social_server.node(), "the Friends server needs Node.js 22")
+class TestFriends(Base):
+    SHANE = {"id": "100000000000000001", "username": "shane", "global_name": "Shane", "avatar": None}
+    SHIVA = {"id": "100000000000000002", "username": "shiva", "global_name": "Shiva", "avatar": None}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = social_server.SocialServer({"shiva-token": cls.SHIVA})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.close()
+
+    def setUp(self):
+        super().setUp()
+        self.server.people[self.m.cfg["auth"]["access_token"]] = self.SHANE
+        p = mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": self.server.url})
+        p.start()
+        self.addCleanup(p.stop)
+        self.m.social = social.Client(self.m.cfg, lambda: app.save_config(self.m.cfg))
+        self.m.social.later = lambda fn, *a: (self.m.social.joined and social.base_url()   # in step, not in the background
+                                              and self.m.social._quietly(fn, *a))
+        self.shiva = social.Client({}, lambda: None)
+        self.shiva.join("shiva-token")
+        self.addCleanup(lambda: self.shiva.joined and self.shiva.leave(delete=True))
+        self.addCleanup(lambda: self.m.social.joined and self.m.social.leave(delete=True))
+
+    def test_diary_works_before_joining_and_is_shared_on_joining(self):
+        e = self.m.save_entry({"uid": "steam:1145360", "name": "Hades", "rating": 9, "liked": True, "review": "One more run"})
+        self.assertEqual((e["rating"], e["review"]), (9, "One more run"))
+        self.assertFalse(self.m.social.joined)
+        self.assertEqual(app.load_config()["diary"]["steam:1145360"]["rating"], 9)    # kept on this computer
+        me = self.m.join_friends()
+        self.assertEqual(me["username"], "shane")
+        self.assertNotIn("access_token", json.dumps(app.load_config().get("social")))   # the Discord login isn't copied
+        self.shiva.request("PUT", "/v1/follows/" + self.SHANE["id"])
+        feed = self.shiva.request("GET", "/v1/feed")
+        self.assertEqual([(i["user"]["username"], i["game"]["name"], i["rating"], i["review"]) for i in feed["items"]],
+                         [("shane", "Hades", 9, "One more run")])
+        self.m.save_entry({"uid": "steam:1145360", "name": "Hades", "rating": 10})          # changed: friends see it
+        self.assertEqual(self.shiva.request("GET", "/v1/feed")["items"][0]["rating"], 10)
+
+    def test_friends_see_what_youre_playing_but_not_while_hidden(self):
+        self.m.join_friends()
+        self.shiva.request("PUT", "/v1/follows/" + self.SHANE["id"])
+        self.m.start(self.game())
+        playing = lambda: [u["now_playing"]["name"] for u in self.shiva.request("GET", "/v1/feed")["playing"]]
+        self.assertEqual(playing(), ["Grand Theft Auto VI"])
+        self.m.set_hidden(True)
+        self.assertEqual(playing(), [])
+        self.m.set_hidden(False)
+        self.assertEqual(playing(), ["Grand Theft Auto VI"])
+        self.m.stop()
+        self.assertEqual(playing(), [])
+
+    def test_top4_follow_like_through_the_panel(self):
+        self.m.save_entry({"uid": "a", "name": "Hades", "rating": 8, "poster": "https://p/h.jpg"})
+        self.m.save_entry({"uid": "b", "name": "Celeste", "liked": True})
+        self.m.join_friends()
+        self.assertEqual([g["name"] for g in self.m.set_top4(["b", "a", "zzz"])], ["Celeste", "Hades"])
+        prof = self.shiva.request("GET", "/v1/users/" + self.SHANE["id"])
+        self.assertEqual([g["name"] for g in prof["user"]["top4"]], ["Celeste", "Hades"])
+        self.assertEqual(prof["user"]["stats"]["games"], 0)                                # rated, not played here yet
+        found = self.m.social.request("GET", "/v1/search?q=shi")["users"]
+        self.assertEqual([u["username"] for u in found], ["shiva"])
+        self.m.social.request("PUT", "/v1/follows/" + self.SHIVA["id"])
+        log = self.shiva.request("PUT", "/v1/logs/x", {"name": "Hades", "rating": 6})["log"]
+        self.m.social.request("PUT", "/v1/likes/%d" % log["id"])
+        self.assertEqual(self.shiva.request("GET", "/v1/me")["logs"][0]["likes"], 1)
+
+    def test_a_failed_send_is_tried_again(self):
+        self.m.join_friends()
+        with mock.patch.object(social, "base_url", return_value="http://127.0.0.1:9"):     # Friends unreachable
+            self.m.save_entry({"uid": "a", "name": "Hades", "rating": 7})
+        self.assertEqual(self.m.social.state["pending"], ["a"])
+        self.m.sync_friends()
+        self.assertEqual(self.m.social.state["pending"], [])
+        self.assertEqual(self.m.social.request("GET", "/v1/me")["logs"][0]["rating"], 7)
+
+    def test_leaving_deletes_you_and_logging_out_ends_the_session(self):
+        self.m.join_friends()
+        self.m.social.leave(delete=True)
+        self.assertFalse(self.m.social.joined)
+        self.assertEqual(self.shiva.request("GET", "/v1/search?q=shane")["users"], [])
+        self.m.join_friends()
+        token = self.m.social.state["token"]
+        with mock.patch.object(threading.Thread, "start", lambda t: t.run()):
+            self.m.logout(revoke=False)
+        self.assertFalse(self.m.social.joined)
+        stale = social.Client({"social": {"token": token}}, lambda: None)
+        with self.assertRaises(social.SocialError) as e:
+            stale.request("GET", "/v1/me")
+        self.assertEqual(e.exception.status, 401)
+        self.assertFalse(stale.joined)                                                     # forgotten after the 401
+
+    def test_coming_soon_without_a_server(self):
+        with mock.patch.dict(os.environ, {"KOSAKSI_SOCIAL_URL": ""}), mock.patch.object(social, "SOCIAL_URL", ""):
+            with self.assertRaises(social.SocialError) as e:
+                self.m.join_friends()
+            self.assertEqual(e.exception.status, 503)
+            self.assertEqual(self.m.save_entry({"uid": "a", "name": "A", "rating": 5})["rating"], 5)
+
+
+class TestMains(Base):
+    """Your main: a Character DNA character you play as, for every game or one per game."""
+
+    def setUp(self):
+        super().setUp()
+        self.m.cfg["emblem_links"] = {"kratos": "https://i.ibb.co/k/kratos.png", "ellie": "https://i.ibb.co/e/ellie.png"}
+
+    def test_suggested_from_the_game(self):
+        self.assertIn("kratos", dna.suggested("God of War Ragnarök"))
+        self.assertEqual(dna.suggested(""), [])
+        self.assertEqual(dna.card("kratos")["game"], "God of War")
+        self.assertIsNone(dna.card("nobody"))
+
+    def test_your_main_on_the_discord_card(self):
+        self.m.set_main("kratos")
+        self.m.start(self.game())
+        a = self.discord.activity["assets"]
+        self.assertEqual((a["small_image"], a["small_text"]), ("https://i.ibb.co/k/kratos.png", "Main: Kratos · God of War"))
+        self.m.set_main("kratos", badge=False)                       # kept as your main, off the card
+        self.assertNotIn("small_image", self.discord.activity["assets"])
+        self.assertEqual(self.m.state()["main"]["name"], "Kratos")
+
+    def test_a_main_per_game_wins_and_is_remembered(self):
+        g = self.game()
+        self.m.cfg["library"] = [dict(g)]
+        self.m.set_main("kratos")
+        self.m.start(g)
+        self.m.set_main("ellie", uid=g["uid"])
+        self.assertEqual(self.discord.activity["assets"]["small_text"], "Main: Ellie · The Last of Us")
+        self.assertEqual(self.m.cfg["library"][0]["main"], "ellie")
+        self.assertEqual(self.m.cfg["main"], "kratos")                  # everywhere else you're still Kratos
+        self.m.set_main("", uid=g["uid"])
+        self.assertEqual(self.discord.activity["assets"]["small_text"], "Main: Kratos · God of War")
+
+    def test_unknown_characters_and_your_own_badge(self):
+        self.assertIsNone(self.m.set_main("not-a-character"))
+        self.assertEqual(self.m.cfg["main"], "")
+        self.m.set_main("kratos")
+        self.m.start(self.game(small_image="https://me/badge.png"))
+        self.assertEqual(self.discord.activity["assets"]["small_image"], "https://me/badge.png")   # yours comes first
+
+    def test_api(self):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        old, app.manager = getattr(app, "manager", None), self.m
+        self.addCleanup(setattr, app, "manager", old)
+        url = "http://127.0.0.1:%d" % srv.server_address[1]
+        hdr = {"Content-Type": "application/json"}
+        with urllib.request.urlopen(urllib.request.Request(url + "/api/characters?game=" + urllib.parse.quote("The Last of Us Part I"),
+                                                           headers=hdr)) as r:
+            j = json.loads(r.read())
+        self.assertEqual(len(j["characters"]), len(dna.CHARACTERS))
+        self.assertEqual(j["characters"][0]["id"], "ellie")              # this game's own character comes first
+        req = urllib.request.Request(url + "/api/main", data=json.dumps({"id": "ellie"}).encode(), headers=hdr, method="POST")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(json.loads(r.read())["main"]["name"], "Ellie")
+        self.assertEqual(self.m.cfg["main"], "ellie")
 
 class TestPillowUse(unittest.TestCase):
     def test_imagemath_is_never_used(self):

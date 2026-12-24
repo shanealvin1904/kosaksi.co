@@ -62,6 +62,13 @@ For posters of console and unreleased games, add a free RAWG key (https://rawg.i
   the official cover, plus Steam (and RAWG with a key) for PC art. Nothing found? Add it as a custom game.
 - **Customize**: status line presets; poster, wide art, slideshow (rotates through screenshots) or your own image;
   a badge icon; an elapsed timer, a countdown or no timer; up to 2 buttons (Get on Steam, Watch trailer, Twitch, and more).
+  Make the card clickable (Steam page, SteamDB, the game's page or your own link) and show a live Steam player count
+  under the name ("Playing with 412k others").
+- **Diary and Friends** (like Letterboxd, for games): rate every game you've played (half a star to 5), heart it,
+  review it and pin your top 4. Join Friends with your Discord login to follow people, see what they play, rate and
+  review, like their reviews and visit their profiles. The server is in `server/` (see `server/README.md`).
+- **Milestone moments**: 10, 50, 100 hours in a game, a new longest session or a play streak shows in the app and,
+  if you like, on your Discord card for a few minutes. Worked out on your computer from your play journal.
 - **About the game**: each game's page shows its synopsis, developer, publisher, year and platforms (Wikipedia,
   then Steam), plus a row of poster choices, including covers from other countries' Wikipedias.
 - **Live preview** of your profile card and member-list line, in the Discord style.

@@ -104,6 +104,234 @@ h3{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(-
 #lcHide.on{background:#fff;color:#000}
 .lc-note{display:none;font-size:12px;padding:8px 10px;border-radius:9px;background:rgba(255,200,80,.1);color:#ffd88a}
 .lc-note.on{display:block}
+.alive .seg{flex-wrap:wrap}
+.alive select,#s_moments,#s_momentMin{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px}
+.alive .lk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.alive .lk select{flex:0 0 auto}.alive .lk input{flex:1 1 220px}
+.pl-chips .chip{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:8px 12px;text-align:left}
+.pl-chips .chip small{font-size:10px;letter-spacing:.12em;opacity:.5}
+.pl-chips .chip.on{background:#fff;color:#000;border-color:#fff}.pl-chips .chip.on small{opacity:.6}
+.pl-chips.off .chip:not([data-v=""]){opacity:.35;pointer-events:none}
+.dc-txt .lnk{cursor:pointer;text-decoration-color:rgba(255,255,255,.35)}.dc-txt .lnk:hover{text-decoration:underline}
+.lc-moment{display:none;font-size:12px;opacity:.75}.lc-moment.on{display:block}.lc-moment b{font-weight:600}
+/* milestone moments: a quiet black-and-white celebration in the corner */
+.moment{position:fixed;right:26px;bottom:26px;z-index:60;display:flex;gap:14px;align-items:center;min-width:300px;max-width:400px;padding:14px 18px 14px 14px;
+  border-radius:16px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.85);box-shadow:0 20px 60px rgba(0,0,0,.6);
+  transform:translateY(24px) scale(.98);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
+.moment.on{transform:none;opacity:1;pointer-events:auto}
+.moment .mp{flex:0 0 46px;height:68px;border-radius:8px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.15)}
+.moment small{display:block;font:600 10px Inter,sans-serif;letter-spacing:.24em;opacity:.55}
+.moment b{display:block;font:700 18px/1.2 "Space Grotesk",Inter,sans-serif;margin:4px 0 3px;letter-spacing:-.01em}
+.moment span{font-size:12px;opacity:.6}
+.moment i{position:absolute;inset:-1px;border-radius:16px;border:1px solid #fff;animation:mRing 1.6s ease-out 1 both;pointer-events:none}
+@keyframes mRing{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.moment{transition:opacity .2s}.moment i{animation:none;display:none}}
+/* ================= Diary + Friends: a Letterboxd for your games (black and white) ================= */
+.stars{display:inline-flex;gap:1px;font-size:15px;line-height:1;letter-spacing:0;color:#fff;white-space:nowrap}
+.stars i{font-style:normal;width:1em;text-align:center;opacity:.18}
+.stars i.on{opacity:1}
+.stars i.half{opacity:1;background:linear-gradient(90deg,#fff 50%,rgba(255,255,255,.2) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stars.edit{cursor:pointer;font-size:20px}.stars.edit i{transition:opacity .12s}
+.heart{background:none;border:0;color:#fff;opacity:.25;cursor:pointer;font-size:17px;padding:2px 4px;line-height:1}
+.heart.on{opacity:1}
+.di-top{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:560px;margin:10px 0 30px}
+.di-top .slot{position:relative;aspect-ratio:2/3;border-radius:10px;border:1px dashed rgba(255,255,255,.22);background:#0b0b0d center/cover no-repeat;
+  display:grid;place-items:center;font-size:11px;opacity:.9;color:rgba(255,255,255,.45);text-align:center;padding:8px}
+.di-top .slot.full{border:1px solid rgba(255,255,255,.12);color:transparent}
+.di-top .slot button{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;display:none}
+.di-top .slot.full:hover button{display:block}
+.di-month{font:600 11px Inter;letter-spacing:.22em;text-transform:uppercase;opacity:.5;margin:26px 0 8px}
+.di-row{display:grid;grid-template-columns:44px 46px 1fr auto auto auto;gap:14px;align-items:center;padding:10px 6px;border-top:1px solid rgba(255,255,255,.07);animation:trIn .35s ease both}
+.di-row .day{font:700 22px "Space Grotesk",Inter,sans-serif;opacity:.85;text-align:center}
+.di-row .pi{width:46px;height:69px;border-radius:6px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.08)}
+.di-row b{display:block;font-size:14px}.di-row small{font-size:12px;opacity:.55}
+.di-row .rv{font-size:12px;opacity:.7;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.di-row .acts{display:flex;gap:6px}
+.di-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.di-filter .chip.on,.fr-tabs .chip.on{background:#fff;color:#000;border-color:#fff}
+.rvsheet .rvhead{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}
+.rvsheet .pi{flex:0 0 92px;height:138px;border-radius:10px;background:#151518 center/cover no-repeat}
+.rvsheet textarea{width:100%;min-height:130px;resize:vertical;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;color:inherit;padding:12px 14px;font:inherit;font-size:14px;outline:none}
+.rvsheet textarea:focus{border-color:rgba(255,255,255,.4)}
+.fr-hero{padding:24px 0 10px}.fr-hero h1{margin:0}
+.fr-join{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-items:center;padding:28px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.025)}
+.fr-join ul{margin:12px 0 18px;padding-left:18px;font-size:13px;line-height:1.75;opacity:.8}
+.fr-join .mock{display:flex;flex-direction:column;gap:10px}
+.fr-join .mock div{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85}
+.fr-tabs{display:flex;gap:8px;margin:6px 0 20px}
+.av{width:36px;height:36px;border-radius:50%;flex:none;background:#26262c center/cover no-repeat;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;border:1px solid rgba(255,255,255,.12)}
+.av.lg{width:84px;height:84px;font-size:32px}
+.fr-now{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 18px}
+.fr-now .np{flex:0 0 120px;cursor:pointer}
+.fr-now .np .pi{position:relative;aspect-ratio:2/3;border-radius:10px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-now .np .pi .av{position:absolute;left:8px;bottom:8px;width:30px;height:30px;font-size:12px;border:2px solid #000}
+.fr-now .np .pi i{position:absolute;top:8px;left:8px;font:700 9px Inter;letter-spacing:.14em;background:#fff;color:#000;padding:3px 6px;border-radius:5px;font-style:normal}
+.fr-now .np b{display:block;font-size:12px;margin-top:7px}.fr-now .np small{font-size:11px;opacity:.55}
+.fr-item{display:grid;grid-template-columns:36px 1fr 62px;gap:14px;padding:16px 4px;border-top:1px solid rgba(255,255,255,.07);animation:trIn .35s ease both}
+.fr-item .who{font-size:13px;opacity:.75}.fr-item .who a,.fr-pp a{color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.fr-item h4{margin:3px 0 4px;font:700 16px "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+.fr-item p{margin:6px 0 8px;font-size:13.5px;line-height:1.55;opacity:.9;white-space:pre-wrap;word-break:break-word}
+.fr-item .pi{width:62px;height:93px;border-radius:7px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.08)}
+.fr-item .meta{display:flex;gap:12px;align-items:center;font-size:12px;opacity:.6}
+.likeb{background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:12px;padding:0;opacity:.9}
+.likeb.on{color:#fff;opacity:1;font-weight:600}
+.fr-search{width:100%;max-width:440px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:11px 18px;font:inherit;outline:none;margin-bottom:14px}
+.fr-person{display:flex;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid rgba(255,255,255,.07)}
+.fr-person>div{flex:1;cursor:pointer}.fr-person b{display:block;font-size:14px}.fr-person small{font-size:12px;opacity:.55}
+.btn.follow.on{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.fr-pp .head{display:flex;gap:20px;align-items:center;margin:8px 0 18px}
+.fr-pp .head h2{margin:0;font:700 28px "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.fr-pp .head small{opacity:.55}
+.fr-pp .nums{display:flex;gap:26px;margin:0 0 22px}
+.fr-pp .nums div b{display:block;font:700 22px "Space Grotesk",Inter,sans-serif}.fr-pp .nums div small{font-size:11px;letter-spacing:.14em;opacity:.5}
+.fr-pp .bio{font-size:14px;opacity:.85;margin:-6px 0 18px;max-width:560px;white-space:pre-wrap}
+.fr-pp .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:520px;margin:8px 0 26px}
+.fr-pp .grid4 div{aspect-ratio:2/3;border-radius:9px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-pp .logs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px}
+.fr-pp .logs .lg .pi{aspect-ratio:2/3;border-radius:8px;background:#151518 center/cover no-repeat;border:1px solid rgba(255,255,255,.1)}
+.fr-pp .logs .lg .stars{font-size:12px;margin-top:6px}.fr-pp .logs .lg small{display:block;font-size:11px;opacity:.6;margin-top:3px}
+.fr-pp .np-line{display:inline-flex;gap:8px;align-items:center;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);margin:0 0 18px}
+.fr-pp .np-line i{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.6s ease infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (max-width:1100px){.fr-join{grid-template-columns:1fr}.di-row{grid-template-columns:36px 40px 1fr auto}.di-row .acts{grid-column:3/-1}}
+@media (prefers-reduced-motion:reduce){.di-row,.fr-item{animation:none}.fr-pp .np-line i{animation:none}}
+/* ---- premium layer: typographic placeholders, cinematic headers, quiet motion ---- */
+.pst{position:relative;overflow:hidden;background-color:#0d0d10;background-position:center;background-size:cover;background-repeat:no-repeat}
+.pst::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
+  background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.14) 50%,transparent 60%) no-repeat;background-size:260% 100%;background-position:130% 0;
+  transition:background-position .9s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.pst:hover::after{background-position:-30% 0}
+.pst.ph{display:flex;align-items:flex-end;padding:10%;background:linear-gradient(160deg,#1a1a1f,#08080a)}
+.pst.ph span{font:700 clamp(9px,1.1vw,15px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;color:rgba(255,255,255,.82);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-transform:uppercase}
+.pst.ph::before{content:"";position:absolute;left:10%;top:10%;width:18%;height:2px;background:#fff;opacity:.6}
+.pst:not(.ph) span{display:none}
+.skel{border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,.085),rgba(255,255,255,.035));background-size:200% 100%;animation:trSk 1.3s linear infinite}
+.skel-row{display:grid;grid-template-columns:44px 54px 1fr 120px;gap:16px;align-items:center;padding:14px 6px}
+.skel-row .skel:nth-child(1){height:26px}.skel-row .skel:nth-child(2){height:81px}.skel-row .skel:nth-child(3){height:16px;width:60%}.skel-row .skel:nth-child(4){height:14px}
+/* Diary hero */
+.di-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap;padding:6px 0 26px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:26px}
+.di-hero h1{font-size:64px;line-height:.95;letter-spacing:-.045em;margin:0}
+.di-hero h1 em{font-style:normal;opacity:.35}
+.di-hero small{display:block;font:600 11px Inter;letter-spacing:.3em;opacity:.5;margin-bottom:14px}
+.di-nums{display:flex;gap:0}
+.di-nums div{padding:0 22px;border-left:1px solid rgba(255,255,255,.1);animation:trIn .5s ease both;animation-delay:calc(var(--i)*70ms)}
+.di-nums div:first-child{border-left:0;padding-left:0}
+.di-nums b{display:block;font:700 34px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.03em}
+.di-nums small{font-size:10px;letter-spacing:.22em;opacity:.5;margin:8px 0 0}
+.di-top{gap:18px;max-width:640px;perspective:900px}
+.di-top .slot{border-radius:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;transform-style:preserve-3d}
+.di-top .slot.full{box-shadow:0 18px 40px -18px rgba(0,0,0,.9)}
+.di-top .slot.full:hover{transform:translateY(-6px) rotateX(4deg);box-shadow:0 30px 60px -20px rgba(0,0,0,.95)}
+.di-top .slot .rk{position:absolute;left:10px;bottom:8px;font:700 30px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.04em;color:#fff;
+  text-shadow:0 2px 18px rgba(0,0,0,.8);z-index:2}
+.di-top .slot.full span{display:none}
+.di-month{display:flex;align-items:baseline;gap:12px;font:700 26px "Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;text-transform:none;opacity:1;margin:34px 0 10px}
+.di-month em{font-style:normal;opacity:.3}.di-month small{margin-left:auto;font:600 10px Inter;letter-spacing:.22em;opacity:.45}
+.di-row{grid-template-columns:44px 54px 1fr auto auto auto;border-radius:12px;padding:12px 10px;transition:background .25s}
+.di-row:hover{background:rgba(255,255,255,.035)}
+.di-row .pi{width:54px;height:81px;border-radius:7px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.di-row:hover .pi{transform:translateY(-2px) scale(1.03)}
+.di-row .day{font-size:26px;letter-spacing:-.04em}
+.di-row .day small{display:block;font:600 9px Inter;letter-spacing:.2em;opacity:.45;margin-top:2px}
+.di-row b{font:600 15px "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+.di-row .rv{font-size:13px;opacity:.75;margin-top:6px;padding-left:10px;border-left:1px solid rgba(255,255,255,.35);font-style:italic}
+.di-row .stars{font-size:16px}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.heart.on,.likeb.on .h{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
+.likeb .h{display:inline-block}
+/* review sheet: the game's poster glows behind it */
+.sheet.rvsheet{overflow:clip;background:#09090b;border-color:rgba(255,255,255,.14)}
+.rvsheet .rvbg{position:absolute;inset:0;transform:scale(1.3);background:center/cover no-repeat;filter:blur(46px) saturate(.2) brightness(.55);opacity:.55;pointer-events:none}
+.rvsheet>*:not(.rvbg){position:relative}
+.rvsheet .pi{flex:0 0 112px;height:168px;border-radius:12px;box-shadow:0 24px 50px -20px #000}
+.rvsheet #rvName{font-size:30px!important;letter-spacing:-.03em;line-height:1.05}
+.rvsheet .stars.edit{font-size:26px;gap:3px}
+.rvlabel{font:600 11px Inter;letter-spacing:.2em;opacity:.6;min-width:110px;text-transform:uppercase}
+.rvsheet textarea{background:rgba(0,0,0,.45);font-size:15px;line-height:1.6}
+.rvcount{margin-left:auto;font-size:11px;opacity:.4;font-variant-numeric:tabular-nums}
+/* Friends */
+.fr-hero h1{font-size:64px;line-height:.95;letter-spacing:-.045em}
+.fr-hero h1 em{font-style:normal;opacity:.35}
+.fr-tabs{gap:0;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px;display:inline-flex}
+.fr-tabs .chip{border:0;background:none;padding:8px 18px;transition:background .25s,color .25s}
+.fr-join{position:relative;overflow:hidden;padding:44px;border-radius:24px;background:radial-gradient(120% 140% at 100% 0%,rgba(255,255,255,.09),rgba(255,255,255,0) 55%),#08080a}
+.fr-join h2{font:700 40px/1 "Space Grotesk",Inter,sans-serif!important;letter-spacing:-.04em}
+.fr-join .mock{position:relative;height:250px}
+.fr-join .mock div{position:absolute;left:0;right:0;background:#0f0f12;box-shadow:0 20px 50px -20px #000;opacity:1;padding:14px 16px;border-color:rgba(255,255,255,.12);
+  animation:trIn .7s cubic-bezier(.2,.8,.2,1) both}
+.fr-join .mock div:nth-child(1){top:0;transform:rotate(-2.5deg);animation-delay:.05s}
+.fr-join .mock div:nth-child(2){top:80px;left:26px;transform:rotate(1.5deg);animation-delay:.2s}
+.fr-join .mock div:nth-child(3){top:160px;left:8px;transform:rotate(-1deg);animation-delay:.35s}
+.av{background-color:#18181c;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.av.lg{width:112px;height:112px;font-size:44px;box-shadow:0 0 0 3px #000,0 0 0 4px rgba(255,255,255,.7)}
+.fr-now .np{flex:0 0 132px}
+.fr-now .np .pi{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.12);animation:liveRing 2.4s ease-in-out infinite}
+@keyframes liveRing{50%{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 30px -6px rgba(255,255,255,.35)}}
+.fr-item{grid-template-columns:40px 1fr 76px;gap:16px;padding:22px 8px;border-radius:14px;transition:background .25s}
+.fr-item:hover{background:rgba(255,255,255,.03)}
+.fr-item .av{width:40px;height:40px}
+.fr-item h4{font-size:20px!important;letter-spacing:-.025em!important}
+.fr-item p{position:relative;font-size:15px;line-height:1.6;padding:2px 0 2px 18px;border-left:2px solid #fff;margin:10px 0 12px;font-style:italic;opacity:.92}
+.fr-item .pi{width:76px;height:114px;border-radius:9px;box-shadow:0 16px 36px -16px #000}
+.fr-pp .cover{position:relative;height:210px;margin:0 -10px 0;border-radius:20px;overflow:hidden;background:#0b0b0e}
+.fr-pp .cover i{position:absolute;inset:0;background:center/cover no-repeat;filter:blur(30px) saturate(0) brightness(.7);transform:scale(1.1)}
+.fr-pp .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),#000 96%)}
+.fr-pp .head{margin:-66px 0 22px;position:relative;z-index:1;padding:0 8px}
+.fr-pp .head h2{font-size:42px!important;letter-spacing:-.045em!important;line-height:1}
+.fr-pp .nums{gap:0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);padding:16px 0;margin:6px 0 26px}
+.fr-pp .nums div{flex:1;padding:0 18px;border-left:1px solid rgba(255,255,255,.08)}.fr-pp .nums div:first-child{border-left:0;padding-left:8px}
+.fr-pp .nums div b{font-size:28px!important;letter-spacing:-.03em}
+.fr-pp .bio{font-size:16px;font-style:italic;opacity:.9}
+.fr-pp .grid4{gap:16px;max-width:620px}
+.fr-pp .grid4 div{border-radius:12px;box-shadow:0 18px 40px -18px #000}
+.fr-pp .logs{gap:20px}.fr-pp .logs .lg .pi{border-radius:10px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.fr-pp .logs .lg:hover .pi{transform:translateY(-4px)}
+.fr-pp .sec{display:flex;align-items:baseline;gap:10px;font:700 20px "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+.fr-pp .sec small{font:600 10px Inter;letter-spacing:.22em;opacity:.45}
+.btn.follow{min-width:118px;transition:background .25s,color .25s,border-color .25s}
+/* ================= your main: a Character DNA character you play as ================= */
+.em-bw svg{filter:grayscale(1) brightness(1.25) contrast(1.1);transition:filter .4s ease}
+.mainchip{display:flex;align-items:center;gap:10px;margin:-14px 8px 22px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.02);cursor:pointer;text-align:left;color:inherit;font:inherit;width:calc(100% - 16px);transition:border-color .25s,background .25s}
+.mainchip:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.05)}
+.mainchip .em{width:34px;height:34px;flex:none;border-radius:9px;overflow:hidden;background:#0b0b0e;display:grid;place-items:center}
+.mainchip .em svg{width:100%;height:100%}
+.mainchip b{display:block;font:600 13px "Space Grotesk",Inter,sans-serif}.mainchip small{display:block;font-size:10.5px;opacity:.5;letter-spacing:.06em}
+.mainchip:hover .em svg{filter:none}
+#mainMark{position:fixed;right:max(360px,27vw);bottom:-60px;width:460px;height:460px;opacity:.05;pointer-events:none;z-index:0;display:none}
+#mainMark svg{width:100%;height:100%}
+body.has-main #mainMark{display:block}
+@media (max-width:1100px){#mainMark{display:none!important}}
+.mp-sheet{width:min(940px,100%)!important}
+.mp-sheet h2{font:700 34px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.04em;margin:0}
+.mp-sheet h2 em{font-style:normal;opacity:.35}
+.mp-search{width:100%;max-width:360px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:10px 16px;font:inherit;outline:none;margin:18px 0 6px}
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:12px}
+.mp-card{position:relative;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#0a0a0c;padding:12px 12px 14px;cursor:pointer;
+  text-align:left;color:inherit;font:inherit;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s;animation:trIn .4s ease both}
+.mp-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
+.mp-card .em{aspect-ratio:1;border-radius:11px;overflow:hidden;background:#060607;margin-bottom:10px}
+.mp-card .em svg{width:100%;height:100%}
+.mp-card:hover .em svg,.mp-card.on .em svg{filter:none}
+.mp-card b{display:block;font:600 14px "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+.mp-card small{display:block;font-size:11px;opacity:.55;margin-top:2px}
+.mp-card .st{font-size:11.5px;line-height:1.45;opacity:0;max-height:0;overflow:hidden;transition:opacity .3s,max-height .3s;margin-top:0}
+.mp-card:hover .st{opacity:.75;max-height:60px;margin-top:6px}
+.mp-card.on{border-color:#fff;background:#121215}
+.mp-card.on::after{content:"YOUR MAIN";position:absolute;top:18px;left:18px;font:700 9px Inter;letter-spacing:.16em;background:#fff;color:#000;padding:3px 7px;border-radius:5px}
+.mp-card .tag{position:absolute;top:18px;right:18px;font:700 9px Inter;letter-spacing:.16em;border:1px solid rgba(255,255,255,.6);padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6)}
+.mp-sec{font:600 10px Inter;letter-spacing:.24em;opacity:.5;margin:18px 0 0}
+.mp-foot{display:flex;gap:12px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+.gm-main{display:flex;gap:14px;align-items:center}
+.gm-main .em{width:64px;height:64px;border-radius:12px;overflow:hidden;background:#0b0b0e;flex:none}.gm-main .em svg{width:100%;height:100%}
+.gm-main b{font:600 16px "Space Grotesk",Inter,sans-serif}.gm-main small{display:block;font-size:12px;opacity:.55}
+.fr-pp .cover .mainmark{position:absolute;right:20px;top:14px;width:180px;height:180px;opacity:.5;z-index:1}
+.fr-pp .cover .mainmark svg{width:100%;height:100%}
+.mainline{display:inline-flex;align-items:center;gap:8px;font-size:12px;margin:0 0 14px 10px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+.mainline .em{width:22px;height:22px;border-radius:50%;overflow:hidden;background:#0b0b0e}.mainline .em svg{width:100%;height:100%}
+.av-wrap{position:relative;flex:none}.av-wrap .mini{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;overflow:hidden;border:2px solid #000;background:#0b0b0e}
+.av-wrap .mini svg{width:100%;height:100%}
 .catbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .catbar input{margin-left:auto;min-width:220px;flex:0 1 300px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
   color:inherit;border-radius:999px;padding:10px 16px;font:inherit;outline:none}
@@ -990,11 +1218,14 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 <div class="app">
   <aside>
     <div class="brand"><div class="logo"><svg viewBox="250 250 524 524" aria-hidden="true" style="width:72%;height:72%"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="square" stroke-miterlimit="10"><line x1="318" y1="282" x2="318" y2="742"/><line x1="706" y1="282" x2="706" y2="742"/><polyline points="318,512 512,318 706,512" stroke-linecap="butt"/><polyline points="318,512 512,706 706,512" stroke-linecap="butt"/></g><text x="512" y="512" dy=".35em" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="210" fill="#fff">S</text></svg></div><div>kosaksi<span style="color:var(--accent)">.co</span><small>Live activity for Discord</small></div></div>
+    <button class="mainchip" id="mainChip" type="button" title="Your main: the character you play as"><span class="em em-bw" id="mainChipEm"></span><span><b id="mainChipName">Choose your main</b><small id="mainChipSub">A character you play as</small></span></button>
     <button class="nav on" data-page="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>My Games</span></button>
     <button class="nav" data-page="year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="navYear">Year in review</span></button>
     <button class="nav" data-page="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trending</span></button>
     <button class="nav" data-page="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Discover</span></button>
     <button class="nav" data-page="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Customize</span></button>
+    <button class="nav" data-page="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h4"/></svg><span>Diary</span></button>
+    <button class="nav" data-page="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.3c2.6.2 4.4 2 5 4.7"/></svg><span>Friends</span></button>
     <button class="nav" data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span>Stats</span></button>
     <button class="nav" data-page="dna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10"/><path d="M8.5 5h7M10 9h4M10 15h4M8.5 19h7"/></svg><span>Character DNA</span></button>
     <button class="nav" data-page="updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/><path d="M12 8v5l3 2"/></svg><span>Updates</span><i class="udot" id="uDot"></i></button>
@@ -1003,6 +1234,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
   </aside>
 
   <main>
+    <div id="mainMark" class="em-bw" aria-hidden="true"></div>
     <!-- DISCOVER -->
     <section class="page" id="p-year">
       <div class="yr" id="yrBox"><div class="empty"><span class="spin"></span></div></div>
@@ -1063,6 +1295,11 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
           <div class="gvar" id="gVar"></div>
           <p class="hint" style="margin:10px 0 0">Click one to use it on your Discord card.</p>
         </div>
+        <div class="box" id="gmBox">
+          <label class="f" style="margin:0 0 12px">Your main in this game <span class="hint">· the character in the corner of your Discord card</span></label>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="gm-main" id="gmNow"></div>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><span class="chips" id="gmSug" style="margin:0"></span><button class="btn sm" id="gmPick" type="button">Choose…</button></div></div>
+        </div>
         <div class="box" id="titleBox">
           <label class="f">Game name (the bold title on your card)<input id="c_name"></label>
           <p class="hint">This is exactly what your Discord card shows in bold.</p>
@@ -1071,6 +1308,18 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div class="box">
           <label class="f">Extra line under the title (optional, leave empty for the clean look)<input id="c_status" placeholder="empty"></label>
           <div class="chips" id="statusChips"></div>
+        </div>
+
+        <div class="box alive" id="aliveBox">
+          <label class="f" style="margin:0">When someone clicks your card</label>
+          <div class="lk"><select id="c_link" aria-label="When someone clicks your card">
+              <option value="steam">Open its Steam page</option><option value="steamdb">Open its SteamDB charts</option>
+              <option value="page">Open the game's own page</option><option value="custom">Open my own link</option><option value="none">Nothing (not clickable)</option></select>
+            <input id="c_linkUrl" class="lc-in" placeholder="https://twitch.tv/you" style="display:none" autocomplete="off"></div>
+          <p class="hint" id="c_linkHint" style="margin:2px 0 16px">Friends can click your poster and the lines under the game's name.</p>
+          <label class="f" style="margin:0">Live player count <span class="hint" id="plNote"></span></label>
+          <div class="chips pl-chips" id="plChips"></div>
+          <p class="hint" style="margin:0">A line under the game's name, from Steam's live count, updated every few minutes. A milestone takes its place for a few minutes when you reach one.</p>
         </div>
 
         <div class="box">
@@ -1136,6 +1385,18 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     </section>
 
     <!-- SETTINGS -->
+    <section class="page" id="p-diary">
+      <div class="di-hero"><div><small>KOSAKSI.CO · DIARY</small><h1>Every game,<br><em>remembered.</em></h1></div><div class="di-nums" id="diNums"></div></div>
+      <label class="f" style="margin:0">Your top 4 <span class="hint">· on your profile for friends to see</span></label>
+      <div class="di-top" id="diTop"></div>
+      <div class="di-filter" id="diFilter"><span class="chip on" data-f="all">All</span><span class="chip" data-f="rated">Rated</span><span class="chip" data-f="liked">Hearts</span><span class="chip" data-f="reviewed">Reviews</span><span class="chip" data-f="todo">Not rated yet</span></div>
+      <div id="diList"></div>
+    </section>
+
+    <section class="page" id="p-friends">
+      <div id="frBox"><div class="empty"><span class="spin"></span></div></div>
+    </section>
+
     <section class="page" id="p-stats">
       <h1><span>Playtime stats</span></h1>
       <p class="sub">Every session kosaksi.co shows on your profile, added up.</p>
@@ -1166,7 +1427,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
             <div class="dna-match"><b id="dnaMatch"></b><small>MATCH</small></div></div>
             <div class="dna-traits" id="dnaTraits"></div>
             <div class="dna-legend">Bar: you<i></i><span id="dnaThem"></span></div>
-            <div class="dna-share"><button class="btn sm primary" id="dnaShare">Share my DNA</button></div>
+            <div class="dna-share"><button class="btn sm primary" id="dnaShare">Share my DNA</button> <button class="btn sm" id="dnaMain" type="button">Make them my main</button></div>
             <div class="toggle" style="margin-top:12px"><div><b style="font-size:13.5px">Show on my Discord profile</b><div class="hint">Adds your character's emblem to the corner of your game poster. Hover it to see who you are.</div></div><button class="switch" id="s_dnabadge"></button></div></div></div></div>
         <div class="box"><label class="f" style="margin:0 0 10px" id="dnaWhyT"></label><div class="dna-why" id="dnaWhy"></div></div>
         <div class="box"><label class="f" style="margin:0 0 12px">Your gamer profile</label>
@@ -1242,6 +1503,9 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div class="toggle" id="startupRow" style="margin-bottom:12px"><div><b style="font-size:14px" id="startupTitle">Start with Windows</b><div class="hint">Runs quietly in the background, so your games show up even if you never open this window.</div></div><button class="switch" id="s_startup"></button></div>
         <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Pause when I'm away</b><div class="hint">A game you started by hand leaves your profile after this long without keyboard or mouse, and comes back when you do. Games found by auto-detect keep showing (controllers don't count as activity).</div></div>
           <select id="s_away" aria-label="Pause when I'm away"><option value="0">Never</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
+        <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Milestone moments</b><div class="hint">10, 50, 100 hours in a game, a new longest session, a play streak: kosaksi.co marks it in the app and, if you like, on your Discord card for a few minutes.</div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><select id="s_moments" aria-label="Milestone moments"><option value="card">App and Discord card</option><option value="app">In the app only</option><option value="off">Off</option></select>
+          <select id="s_momentMin" aria-label="How long a milestone stays on your card"><option value="2">for 2 min</option><option value="5">for 5 min</option><option value="10">for 10 min</option><option value="15">for 15 min</option></select></div></div>
         <div class="toggle"><div><b style="font-size:14px">Auto-detect games</b><div class="hint">Go live when a saved game's program starts, and stop when it closes.</div></div><button class="switch" id="s_auto"></button></div>
       </div>
       <div class="box">
@@ -1292,6 +1556,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <b id="lcParty">Solo</b>
         <button class="btn sm" id="lcPlus" type="button" aria-label="One more">＋</button>
         <select id="lcMax" aria-label="Party size"><option value="0">no party</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>16</option></select></div>
+      <div class="lc-moment" id="lcMoment"></div>
       <button class="btn" id="lcHide" type="button">Hide from Discord</button>
     </div>
     <button class="btn" id="saveLib">☆ Save to library</button>
@@ -1342,6 +1607,27 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
     </section>
   </div>
 </div>
+<div class="modal" id="mp"><div class="sheet mp-sheet" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+  <button class="btn sm" id="mpClose" style="position:absolute;top:16px;right:16px" aria-label="Close">✕</button>
+  <small class="hint" style="letter-spacing:.28em" id="mpKicker">YOUR MAIN</small>
+  <h2 id="mpTitle" style="margin-top:8px">Who do you<br><em>play as?</em></h2>
+  <p class="hint" id="mpSub" style="margin:10px 0 0;max-width:560px"></p>
+  <input class="mp-search" id="mpQ" placeholder="Search a character or game" autocomplete="off">
+  <div id="mpBody"></div>
+  <div class="mp-foot"><div class="toggle" id="mpBadgeRow" style="flex:1;margin:0"><div><b style="font-size:13.5px">Show on my Discord card</b><div class="hint">Their emblem in the corner of your game's poster, with "Main: …" when people hover it.</div></div><button class="switch" id="mpBadge" type="button"></button></div>
+    <button class="btn" id="mpClear" type="button">No main</button></div>
+</div></div>
+<div class="modal" id="rv"><div class="sheet rvsheet" style="width:min(600px,100%)" role="dialog" aria-modal="true" aria-labelledby="rvName"><div class="rvbg" id="rvBg"></div>
+  <button class="btn sm" id="rvClose" style="position:absolute;top:16px;right:16px" aria-label="Close">✕</button>
+  <div class="rvhead"><div class="pi" id="rvPoster"></div><div><small class="hint" style="letter-spacing:.18em">I PLAYED…</small>
+    <h2 id="rvName" style="font-family:'Space Grotesk';font-size:24px;margin:4px 0 10px"></h2>
+    <div style="display:flex;gap:14px;align-items:center"><span class="stars edit" id="rvStars" aria-label="Your rating"></span><button class="heart" id="rvHeart" type="button" aria-label="Heart it">♥</button></div>
+    <div class="rvlabel" id="rvLabel" style="margin:8px 0 6px"></div>
+    <small class="hint" id="rvHours"></small></div></div>
+  <textarea id="rvText" maxlength="2000" placeholder="Add a review…"></textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:14px"><button class="btn primary" id="rvSave" type="button">Save</button>
+    <span class="hint" id="rvShare"></span><span class="rvcount" id="rvCount"></span></div>
+</div></div>
 <div class="modal" id="ag"><div class="sheet" style="width:min(760px,100%)">
   <button class="btn sm" id="agClose" style="position:absolute;top:16px;right:16px">✕</button>
   <h2 style="font-family:'Space Grotesk';font-size:24px">Add a <span style="color:var(--accent)">game</span></h2>
@@ -1431,6 +1717,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 <div class="modal" id="wn"><div class="sheet"><div class="uhero"><div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.4-.7z"/></svg></div><div><h2 id="wnTitle">What's new</h2><div class="uver" id="wnSub"></div></div></div>
   <div class="notes" id="wnNotes"></div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn primary" id="wnOk">Got it</button></div></div></div>
 <div class="toast" id="toast"></div>
+<div class="moment" id="moment" role="status" aria-live="polite"><div class="mp" id="momentPoster"></div><div><small id="momentTitle">MILESTONE</small><b id="momentText"></b><span id="momentSub"></span></div></div>
 
 <div class="modal" id="shareM"><div class="sheet" style="width:min(760px,100%)">
   <div class="sharebox"><img id="shareImg" alt="Your Character DNA card"><div class="opts">
@@ -1687,7 +1974,7 @@ if(!store("themeV2")){ if(!store("theme") || store("theme")==="Vice City") store
 applyTheme(store("theme")||"kosaksi");
 
 /* ---------- nav ---------- */
-function go(p){if(p==="year")yearOpen();if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
+function go(p){if(p==="diary")diaryOpen();if(p==="friends")friendsOpen();if(p==="settings")momentsSettings();if(p==="year")yearOpen();if(p==="catalog")catOpen();if(p==="dna")loadDNA();if(p==="stats")loadStats();if(p==="customize")custOpen();$$(".nav").forEach(n=>n.classList.toggle("on",n.dataset.page===p));$$(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));if(p==="library"){renderLib();if(S&&S.account)loadTrending();}}
 $$(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
 
 /* ---------- state polling ---------- */
@@ -1695,7 +1982,7 @@ async function refresh(){
   try{ S = await api("/api/state"); }catch(e){ return; }
   if(S.account && !TR.data && !TR.loading && $("#p-library").classList.contains("on")){ TR.loading=true; loadTrending().finally(()=>TR.loading=false); }
   const live = !!S.current, err = S.error;
-  liveCtlRender();
+  liveCtlRender(); momentsRender(); mainRender();
   $("#dot").className = "dot " + (err ? "bad" : (S.connected ? "ok" : ""));
   $("#connTxt").textContent = err ? "Problem" : S.connected ? "Connected" : "Ready";
   $("#who").textContent = err ? err : (S.user||S.account) ? "@"+(S.user||S.account).username : (S.config.client_id ? "Connects when you go live" : "Add your Application ID in Settings");
@@ -1911,6 +2198,7 @@ function fillForm(){
   $("#btnChips").innerHTML = BTN_PRESETS(sel).map(([l,u])=>`<span class="chip" data-u="${esc(u)}">+ ${l}</span>`).join("");
   const main = sel.custom_image || sel.poster;
   $("#frames").innerHTML = frameList().map(f=>`<img src="${esc(f)}" class="${f===main?"on":""}" onerror="this.remove()">`).join("");
+  aliveFill(); gmRender();
   showConditional();
 }
 function segSet(id,v){ $$(id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); }
@@ -1931,8 +2219,10 @@ function readForm(){
     small_image:$("#c_small").value.trim(), small_text:$("#c_smalltext").value.trim(),
     timer:segGet("#timerSeg"), session_minutes:+$("#c_sess").value||60, slide_seconds:+$("#c_slide").value,
     keep_timer:$("#c_keep").classList.contains("on"), exe:$("#c_exe").value.trim(), client_id:$("#c_appid").value.trim(),
-    buttons:[["#b1l","#b1u"],["#b2l","#b2u"]].map(([l,u])=>({label:$(l).value.trim(),url:$(u).value.trim()})).filter(b=>b.label&&b.url)
+    buttons:[["#b1l","#b1u"],["#b2l","#b2u"]].map(([l,u])=>({label:$(l).value.trim(),url:$(u).value.trim()})).filter(b=>b.label&&b.url),
+    card_link:$("#c_link").value, card_link_url:$("#c_linkUrl").value.trim()
   });
+  aliveHints();
   preview();
 }
 $("#custForm").addEventListener("input", readForm);
@@ -1969,8 +2259,10 @@ function appNameFor(id){ id=(id||"").trim(); if(!/^\d+$/.test(id)) return null;
 function preview(){
   const g = sel || (S && S.current);
   $("#pvApp").textContent = g ? g.name : "Pick a game";
-  $("#pvDetails").textContent = "";
+  $("#pvDetails").textContent = g ? (cardLine(g)||"") : "";
   $("#pvState").textContent = g ? ((g.status||((+g.party_max||0)>=2?"Playing with friends":""))+partyTxt(g)) : "";
+  const lk = g ? linkOf(g) : "";
+  ["#pvImg","#pvDetails","#pvState"].forEach(id=>{ $(id).classList.toggle("lnk",!!lk); $(id).title = lk ? "Friends who click this open "+lk : ""; });
   $("#pvMemTxt").innerHTML = g ? "Playing <b style='display:inline'>"+esc(g.name)+"</b>" : "Not playing";
   const rot = g && (g.style||"poster")==="poster" && ["session","hour"].includes(g.rotate) && (g.rotation||[]).length>=2 ? g.rotation : null;
   let frames = g ? (rot ? [rot[(g.rotate==="hour" ? Math.floor(Date.now()/3600000) : (g.rot_i||0)) % rot.length]]
@@ -1984,8 +2276,9 @@ function preview(){
   $("#backdrop").style.backgroundImage = g ? `url("${g.backdrop||g.artwork||img}")` : "";
   const bd = g && (g.backdrop||g.artwork||g.header);
   $("#pvBanner").style.backgroundImage = bd ? `linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.35)),url("${bd}")` : "";
-  const sm=$("#pvSmall"), dnab = S.dna_badge;
+  const sm=$("#pvSmall"), dnab = S.dna_badge, mid = g && S.main_badge!==false ? ((g.main&&CH.by[g.main]&&g.main) || (S.main&&S.main.id)) : "";
   if(g&&g.small_image){sm.src=g.small_image;sm.title=g.small_text||"";sm.style.display=""}
+  else if(mid){ sm.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(emblem(mid)); sm.title="Main: "+((CH.by[mid]||S.main||{}).name||""); sm.style.display=""; }
   else if(g&&dnab){ const id=(dnab.image.match(/emblems\/([a-z-]+)\.png/)||[])[1];
     sm.src = id ? "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(emblem(id)) : dnab.image; sm.title=dnab.text; sm.style.display=""; }
   else sm.style.display="none";
@@ -2004,6 +2297,310 @@ $("#goLive").onclick=async()=>{ if(!sel) return toast("Pick a game first.",true)
   try{ await api("/api/start",{game:sel}); toast("You're live on Discord with "+sel.name); }
   catch(e){ toast(e.message,true); } finally{ b.textContent="Go live"; refresh(); } };
 $("#stopLive").onclick=async()=>{ await api("/api/stop",{}); toast("Activity cleared."); refresh(); };
+/* ---------- a card that feels alive: where it links, how many others play, milestone moments ---------- */
+const PL={};                         /* Steam app id -> {count, styles} from /api/players */
+const PL_STYLES=[["","OFF",""],["others","WITH OTHERS",""],["now","RIGHT NOW",""],["one_of","ONE OF",""],["online","ON STEAM",""]];
+function linkOf(g){ const sid=+g.steam_id||0, https=u=>/^https:\/\/[^\s"'<>]+$/.test(u||"")&&(u||"").length<=512?u:"";
+  let c=g.card_link; if(!["none","steam","steamdb","page","custom"].includes(c)) c = sid ? "steam" : "none";
+  return c==="steam"&&sid ? "https://store.steampowered.com/app/"+sid : c==="steamdb"&&sid ? "https://steamdb.info/app/"+sid+"/charts/"
+    : c==="page" ? https(g.url) : c==="custom" ? https(g.card_link_url) : ""; }
+function cardLine(g){
+  const live = S && S.current && S.activity && S.current.uid===g.uid;
+  if(live && g===S.current) return S.activity.details||"";          /* exactly what Discord has right now */
+  if(live && S.activity.details && S.moments_mode==="card" && (S.moments||[]).some(m=>m.text===S.activity.details)) return S.activity.details;
+  if(!g.players || !g.steam_id) return "";
+  const p=PL[g.steam_id]; if(!p){ plFetch(g.steam_id); return ""; }
+  return (p.styles||{})[g.players]||"";
+}
+function plFetch(sid){ if(!sid || PL[sid]) return; PL[sid]={count:null,styles:{}};
+  api("/api/players?id="+sid).then(j=>{ PL[sid]=j; aliveFill(); preview(); }).catch(()=>{ delete PL[sid]; }); }
+function aliveFill(){
+  if(!sel) return;
+  const sid=+sel.steam_id||0;
+  const c = ["none","steam","steamdb","page","custom"].includes(sel.card_link) ? sel.card_link : (sid ? "steam" : "none");
+  $$("#c_link option").forEach(o=>o.disabled = (["steam","steamdb"].includes(o.value) && !sid) || (o.value==="page" && !/^https:/.test(sel.url||"")));
+  $("#c_link").value=c; $("#c_linkUrl").value=sel.card_link_url||"";
+  if(sid) plFetch(sid);
+  const p=sid && PL[sid], n=p && p.count;
+  $("#plNote").textContent = !sid ? "· Steam games only" : n ? "· "+n.toLocaleString()+" on Steam now" : p ? "· asking Steam…" : "";
+  $("#plChips").classList.toggle("off",!sid);
+  $("#plChips").innerHTML = PL_STYLES.map(([v,t])=>{ const line = v ? ((p&&p.styles&&p.styles[v]) || {others:"Playing with 412k others",now:"412k playing right now",one_of:"One of 412,318 on Steam",online:"412k in-game on Steam"}[v]) : "Just the game";
+    return `<span class="chip ${(sel.players||"")===v?"on":""}" data-v="${v}"><small>${t}</small>${esc(line)}</span>`; }).join("");
+  aliveHints();
+}
+function aliveHints(){
+  if(!sel) return;
+  const c=$("#c_link").value, lk=linkOf(sel);
+  $("#c_linkUrl").style.display = c==="custom" ? "" : "none";
+  $("#c_linkHint").textContent = c==="none" ? "Your card isn't clickable." : lk ? "Clicking your poster or the lines under the name opens "+lk.replace(/^https:\/\//,"")+". (Discord shows links on its newer apps.)"
+    : c==="custom" ? "Paste a link that starts with https://" : "This game has no page to link to yet.";
+}
+$("#c_link").onchange=()=>{ readForm(); if($("#c_link").value==="custom") $("#c_linkUrl").focus(); };
+$("#plChips").onclick=e=>{ const c=e.target.closest(".chip"); if(!c||!sel) return; sel.players=c.dataset.v; aliveFill(); preview();
+  if(c.dataset.v && !(+sel.steam_id)) toast("The live count is for Steam games only.",true); };
+
+/* milestone moments: celebrate each new one once, in the corner, while the app is open */
+const M_SEEN=new Set(), M_OPENED=Date.now(); let M_Q=[], M_T=null;
+function momentsRender(){
+  const list=(S&&S.moments)||[];
+  list.forEach(m=>{ if(M_SEEN.has(m.id)) return; M_SEEN.add(m.id); if(m.at*1000 > M_OPENED-90000) M_Q.push(m); });
+  const last=list[list.length-1], box=$("#lcMoment");
+  box.innerHTML = last && S.current && last.uid===S.current.uid ? "Latest: <b>"+esc(last.text)+"</b>" : "";
+  box.classList.toggle("on", !!box.innerHTML);
+  if(!M_T && M_Q.length) momentShow(M_Q.shift());
+}
+function momentShow(m){
+  const el=$("#moment");
+  $("#momentTitle").textContent=m.title||"MILESTONE"; $("#momentText").textContent=m.text;
+  $("#momentSub").textContent = S.moments_mode==="card" ? "On your Discord card for "+(S.moment_minutes||5)+" min" : (m.game||"");
+  $("#momentPoster").style.backgroundImage = m.poster ? `url("${imgVia(m.poster)}")` : "";
+  $("#momentPoster").style.display = m.poster ? "" : "none";
+  el.querySelector("i")?.remove(); el.insertAdjacentHTML("beforeend","<i></i>");
+  el.classList.add("on");
+  M_T=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>{ M_T=null; if(M_Q.length) momentShow(M_Q.shift()); },500); },6500);
+}
+$("#moment").onclick=()=>{ clearTimeout(M_T); $("#moment").classList.remove("on"); M_T=null; if(M_Q.length) setTimeout(()=>momentShow(M_Q.shift()),400); };
+$("#s_moments").onchange=async()=>{ await api("/api/config",{moments_mode:$("#s_moments").value});
+  $("#s_momentMin").style.display = $("#s_moments").value==="card" ? "" : "none";
+  toast({card:"Milestones show here and on your Discord card.",app:"Milestones show here only.",off:"No more milestone moments."}[$("#s_moments").value]); refresh(); };
+$("#s_momentMin").onchange=async()=>{ await api("/api/config",{moment_minutes:+$("#s_momentMin").value}); toast("A milestone stays on your card for "+$("#s_momentMin").value+" minutes."); };
+
+/* ---------- your main: the character you play as (Character DNA's cast), everywhere or per game ---------- */
+let CH={list:[],by:{}}, MP={uid:null,game:"",sug:[],cur:""};
+async function chLoad(game){ const j=await api("/api/characters"+(game?"?game="+encodeURIComponent(game):""));
+  CH.list=j.characters; j.characters.forEach(c=>CH.by[c.id]=c); return j; }
+function emSVG(id){ return id && typeof emblem==="function" ? emblem(id) : ""; }
+const PLUS_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" style="width:55%;height:55%;opacity:.6"><path d="M12 5v14M5 12h14"/></svg>`;
+function mainRender(){
+  const m=S&&S.main;
+  if($("#mainChip").dataset.id!==(m?m.id:"")){ $("#mainChip").dataset.id=m?m.id:""; $("#mainChipEm").innerHTML=m?emSVG(m.id):PLUS_SVG;
+    $("#mainMark").innerHTML=m?emSVG(m.id):""; }
+  $("#mainChipName").textContent=m?m.name:"Choose your main";
+  $("#mainChipSub").textContent=m?"MAIN · "+m.game:"A character you play as";
+  $("#mainChip").title=m?m.story:"Your main: the character you play as";
+  document.body.classList.toggle("has-main",!!m);
+}
+async function mainOpen(uid, game){
+  try{ const j=await chLoad(game); MP={uid:uid||null, game:game||"", sug:j.suggested, cur: uid ? ((sel&&sel.uid===uid&&sel.main)||"") : (S.main?S.main.id:"")}; }
+  catch(e){ return toast(e.message,true); }
+  $("#mpKicker").textContent = MP.uid ? "YOUR MAIN IN "+MP.game.toUpperCase() : "YOUR MAIN";
+  $("#mpSub").textContent = MP.uid ? `Only for ${MP.game}. Everywhere else you're ${S.main?S.main.name:"no one in particular"}.`
+    : "In the corner of your Discord card, on your Friends profile and all around the app. Pick a different one per game in Customize.";
+  $("#mpBadgeRow").style.visibility = MP.uid ? "hidden" : "";
+  $("#mpBadge").classList.toggle("on", S.main_badge!==false);
+  $("#mpClear").textContent = MP.uid ? "Same as everywhere" : "No main";
+  $("#mpQ").value=""; mpRender(); $("#mp").classList.add("on"); setTimeout(()=>$("#mpQ").focus(),40);
+}
+function mpCard(c,i){ return `<button class="mp-card ${c.id===MP.cur?"on":""}" data-id="${c.id}" type="button" style="animation-delay:${Math.min(i,16)*25}ms">
+  <div class="em em-bw">${emSVG(c.id)}</div>${MP.sug.includes(c.id)&&c.id!==MP.cur?`<span class="tag">THIS GAME</span>`:""}<b>${esc(c.name)}</b><small>${esc(c.game)}</small><div class="st">${esc(c.story)}</div></button>`; }
+function mpRender(){
+  const q=$("#mpQ").value.trim().toLowerCase(), hit=c=>!q || (c.name+" "+c.game).toLowerCase().includes(q);
+  const sug=CH.list.filter(c=>MP.sug.includes(c.id)&&hit(c)), rest=CH.list.filter(c=>!MP.sug.includes(c.id)&&hit(c));
+  $("#mpBody").innerHTML = (sug.length?`<div class="mp-sec">FROM ${esc((MP.game||"THIS GAME").toUpperCase())}</div><div class="mp-grid">${sug.map(mpCard).join("")}</div>`:"")+
+    (rest.length?`<div class="mp-sec">${sug.length?"EVERYONE ELSE":"THE CAST"}</div><div class="mp-grid">${rest.map(mpCard).join("")}</div>`:"")+
+    (!sug.length&&!rest.length?`<p class="hint" style="margin-top:16px">No one by that name in the cast yet.</p>`:"");
+}
+async function mainSet(id){
+  try{ const j=await api("/api/main",MP.uid?{id,uid:MP.uid}:{id});
+    if(MP.uid && sel && sel.uid===MP.uid){ sel.main=id; gmRender(); preview(); }
+    $("#mp").classList.remove("on");
+    toast(j.main ? (MP.uid ? `You main ${j.main.name} in ${MP.game}.` : `${j.main.name} is your main.`) : (MP.uid ? "Same main as everywhere." : "No main for now."));
+    await refresh(); if($("#p-friends").classList.contains("on")) friendsRender();
+  }catch(e){ toast(e.message,true); }
+}
+$("#mpBody").onclick=e=>{ const c=e.target.closest(".mp-card"); if(c) mainSet(c.dataset.id); };
+$("#mpQ").oninput=mpRender;
+$("#mpClear").onclick=()=>mainSet("");
+$("#mpClose").onclick=()=>$("#mp").classList.remove("on");
+$("#mp").onclick=e=>{ if(e.target.id==="mp") $("#mp").classList.remove("on"); };
+$("#mpBadge").onclick=async e=>{ const on=!e.currentTarget.classList.contains("on");
+  try{ await api("/api/main",{id:S.main?S.main.id:"",badge:on}); e.currentTarget.classList.toggle("on",on); await refresh(); preview();
+    toast(on?"Your main shows on your Discord card.":"Your main is off your Discord card."); }catch(err){ toast(err.message,true); } };
+$("#mainChip").onclick=()=>mainOpen(null,"");
+$("#dnaMain").onclick=()=>{ if(DNA&&DNA.character){ MP={uid:null,game:"",sug:[],cur:""}; mainSet(DNA.character.id); } };
+async function gmRender(){
+  if(!sel) return;
+  let j; try{ j=await chLoad(sel.name); }catch(e){ return; }
+  const id=sel.main&&CH.by[sel.main]?sel.main:"", g=S.main;
+  $("#gmNow").innerHTML = id ? `<span class="em em-bw">${emSVG(id)}</span><div><b>${esc(CH.by[id].name)}</b><small>${esc(CH.by[id].game)} · only in this game</small></div>`
+    : g ? `<span class="em em-bw">${emSVG(g.id)}</span><div><b>${esc(g.name)}</b><small>Your main everywhere</small></div>`
+    : `<span class="em" style="display:grid;place-items:center">${PLUS_SVG}</span><div><b>No main yet</b><small>Pick the character you play as</small></div>`;
+  $("#gmSug").innerHTML = j.suggested.filter(x=>x!==id).slice(0,3).map(x=>`<span class="chip" data-id="${x}">${esc(CH.by[x].name)}</span>`).join("")
+    + (id?`<span class="chip" data-id="">Same as everywhere</span>`:"");
+}
+$("#gmSug").onclick=e=>{ const c=e.target.closest(".chip"); if(!c||!sel) return; MP={uid:sel.uid,game:sel.name,sug:[],cur:sel.main||""}; mainSet(c.dataset.id); };
+$("#gmPick").onclick=()=>{ if(sel) mainOpen(sel.uid, sel.name); };
+
+/* ---------- Diary: rate (half a star to 5), heart and review every game you've played ---------- */
+let DI={entries:[],top4:[],filter:"all"}, RV=null;
+function starsHTML(r, edit){ r=+r||0; let h=""; for(let i=1;i<=5;i++){ const c = r>=i*2 ? "on" : r===i*2-1 ? "half" : ""; h+=`<i class="${c}" data-i="${i}">★</i>`; } return h; }
+function posterHTML(url, name, cls, extra){ const u=url?imgVia(url):"";
+  return `<div class="${cls} pst ${u?"":"ph"}" ${u?`style="background-image:url('${esc(u)}')"`:""} ${extra||""}><span>${esc(name||"")}</span></div>`; }
+const RATE_WORDS=["","Not for me","Not for me","Meh","Meh","Good","Good","Great","Great","Brilliant","Masterpiece"];
+function rateLabel(r){ r=+r||0; return r ? starsText(r).replace("½"," ½")+"  ·  "+RATE_WORDS[r] : "Tap a star · left half for ½"; }
+function skelRows(n){ return Array.from({length:n},()=>`<div class="skel-row"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`).join(""); }
+function starsText(r){ r=+r||0; return "★".repeat(Math.floor(r/2))+(r%2?"½":""); }
+function ago(t){ const s=Math.max(1,Math.floor(Date.now()/1000-t)); return s<60?"just now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":s<86400*30?Math.floor(s/86400)+"d":new Date(t*1000).toLocaleDateString([], {day:"numeric",month:"short"}); }
+function starPick(el, set){ /* half stars: the left half of a star is half of it */
+  const val=e=>{ const i=e.target.closest("i"); if(!i) return null; const r=i.getBoundingClientRect(); return (+i.dataset.i)*2-((e.clientX-r.left)<r.width/2?1:0); };
+  el.onmousemove=e=>{ const v=val(e); if(v!==null){ el.innerHTML=starsHTML(v); $("#rvLabel").textContent=rateLabel(v); } };
+  el.onmouseleave=()=>{ el.innerHTML=starsHTML(RV?RV.rating:0); $("#rvLabel").textContent=rateLabel(RV?RV.rating:0); };
+  el.onclick=e=>{ const v=val(e); if(v===null) return; set(RV && RV.rating===v ? 0 : v); };
+}
+async function diaryOpen(){
+  if(!DI.entries.length) $("#diList").innerHTML=skelRows(4);
+  try{ const j=await api("/api/diary"); DI.entries=j.entries; DI.top4=j.top4; }catch(e){ $("#diList").innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
+  diaryRender();
+}
+function diaryRender(){
+  const E=DI.entries, hrsAll=E.reduce((a,e)=>a+(e.hours||0),0);
+  $("#diNums").innerHTML=[[E.filter(e=>e.sessions).length,"GAMES"],[Math.round(hrsAll).toLocaleString(),"HOURS"],[E.filter(e=>e.rating).length,"RATED"],
+    [E.filter(e=>e.review).length,"REVIEWS"],[E.filter(e=>e.liked).length,"HEARTS"]].map((n,i)=>`<div style="--i:${i}"><b>${n[0]}</b><small>${n[1]}</small></div>`).join("");
+  $("#diTop").innerHTML=[0,1,2,3].map(i=>{ const g=DI.top4[i];
+    return g ? posterHTML(g.poster, g.name, "slot full", `title="${esc(g.name)}"`).replace("</div>",`<b class="rk">0${i+1}</b><button data-un="${esc(g.uid)}" aria-label="Take ${esc(g.name)} out of your top 4">✕</button></div>`)
+             : `<div class="slot">Pin a game with ☆ below</div>`; }).join("");
+  const f=DI.filter, rows=DI.entries.filter(e=> f==="rated"?e.rating : f==="liked"?e.liked : f==="reviewed"?e.review : f==="todo"?!e.rating : true);
+  if(!DI.entries.length){ $("#diList").innerHTML=`<div class="box"><b>Your diary fills in as you play.</b><p class="hint" style="margin:6px 0 0">Every game kosaksi.co shows on Discord lands here, ready to rate.</p></div>`; return; }
+  if(!rows.length){ $("#diList").innerHTML=`<p class="hint">Nothing here yet.</p>`; return; }
+  let month="", html="";
+  const perMonth={}; rows.forEach(e=>{ const d=new Date(Math.max(e.last,e.updated)*1000); const k=d.getFullYear()+"-"+d.getMonth(); perMonth[k]=(perMonth[k]||0)+1; });
+  rows.forEach((e,i)=>{ const t=Math.max(e.last,e.updated)*1000, d=new Date(t), m=d.toLocaleDateString([], {month:"long",year:"numeric"}), k=d.getFullYear()+"-"+d.getMonth();
+    if(m!==month){ month=m; html+=`<div class="di-month">${esc(d.toLocaleDateString([], {month:"long"}))} <em>${d.getFullYear()}</em><small>${perMonth[k]} GAME${perMonth[k]===1?"":"S"}</small></div>`; }
+    const pinned=DI.top4.some(g=>g.uid===e.uid);
+    html+=`<div class="di-row" style="animation-delay:${Math.min(i,12)*30}ms" data-uid="${esc(e.uid)}"><div class="day">${d.getDate()}<small>${esc(d.toLocaleDateString([], {weekday:"short"}).toUpperCase())}</small></div>
+      ${posterHTML(e.poster, e.name, "pi")}
+      <div><b>${esc(e.name)}</b><small>${e.hours?e.hours+"h · "+e.sessions+" session"+(e.sessions===1?"":"s"):"Not played with kosaksi.co yet"}</small>${e.review?`<div class="rv">${esc(e.review)}</div>`:""}</div>
+      <span class="stars" title="${e.rating?starsText(e.rating):"Not rated"}">${starsHTML(e.rating)}</span>
+      <button class="heart ${e.liked?"on":""}" data-act="heart" aria-label="Heart">♥</button>
+      <div class="acts"><button class="btn sm" data-act="review">${e.review||e.rating?"Edit":"Rate / review"}</button>
+        <button class="btn sm" data-act="pin" title="${pinned?"In your top 4":"Pin to your top 4"}" aria-label="Top 4">${pinned?"★":"☆"}</button></div></div>`; });
+  $("#diList").innerHTML=html;
+}
+$("#diFilter").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; DI.filter=c.dataset.f; $$("#diFilter .chip").forEach(x=>x.classList.toggle("on",x===c)); diaryRender(); };
+$("#diTop").onclick=e=>{ const b=e.target.closest("[data-un]"); if(!b) return; setTop4(DI.top4.map(g=>g.uid).filter(u=>u!==b.dataset.un)); };
+async function setTop4(uids){ try{ const j=await api("/api/diary/top4",{uids}); DI.top4=j.top4; diaryRender(); }catch(e){ toast(e.message,true); } }
+async function saveEntry(e, changes, quiet){
+  Object.assign(e, changes);
+  try{ const j=await api("/api/diary",{uid:e.uid,name:e.name,poster:e.poster,steam_id:e.steam_id,rating:e.rating,liked:e.liked,review:e.review});
+    Object.assign(e, j.entry); if(!quiet) toast(FR.joined ? "Saved. Your friends can see it." : "Saved to your diary."); }
+  catch(err){ toast(err.message,true); }
+  diaryRender();
+}
+$("#diList").onclick=e=>{ const b=e.target.closest("[data-act]"); if(!b) return; const uid=b.closest(".di-row").dataset.uid, en=DI.entries.find(x=>x.uid===uid); if(!en) return;
+  if(b.dataset.act==="heart") saveEntry(en,{liked:!en.liked},true);
+  else if(b.dataset.act==="pin"){ const cur=DI.top4.map(g=>g.uid); if(cur.includes(uid)) setTop4(cur.filter(u=>u!==uid));
+    else if(cur.length>=4) toast("Your top 4 is full. Take one out first (✕ on its poster).",true); else setTop4([...cur,uid]); }
+  else rvOpen(en); };
+function rvOpen(en){
+  RV={...en}; $("#rvName").textContent=en.name; $("#rvPoster").style.backgroundImage=en.poster?`url("${imgVia(en.poster)}")`:"";
+  $("#rvBg").style.backgroundImage=en.poster?`url("${imgVia(en.poster)}")`:""; $("#rvLabel").textContent=rateLabel(en.rating);
+  $("#rvCount").textContent=(en.review||"").length+" / 2000";
+  $("#rvText").value=en.review||""; $("#rvStars").innerHTML=starsHTML(en.rating); $("#rvHeart").classList.toggle("on",!!en.liked);
+  $("#rvHours").textContent = en.hours ? `${en.hours} hours over ${en.sessions} session${en.sessions===1?"":"s"}` : "";
+  $("#rvShare").textContent = FR.joined ? "Your friends see this in their feed." : "Kept on this computer. Join Friends to share it.";
+  $("#rv").classList.add("on"); setTimeout(()=>$("#rvText").focus(),50);
+}
+starPick($("#rvStars"), v=>{ RV.rating=v; $("#rvStars").innerHTML=starsHTML(v); $("#rvLabel").textContent=rateLabel(v); });
+$("#rvText").oninput=()=>$("#rvCount").textContent=$("#rvText").value.length+" / 2000";
+$("#rvHeart").onclick=()=>{ RV.liked=!RV.liked; $("#rvHeart").classList.toggle("on",RV.liked); };
+$("#rvClose").onclick=()=>$("#rv").classList.remove("on");
+$("#rv").onclick=e=>{ if(e.target.id==="rv") $("#rv").classList.remove("on"); };
+$("#rvSave").onclick=async()=>{ const en=DI.entries.find(x=>x.uid===RV.uid)||RV; $("#rv").classList.remove("on");
+  await saveEntry(en,{rating:RV.rating,liked:RV.liked,review:$("#rvText").value.trim()}); };
+
+/* ---------- Friends: follow people, see what they play, rate and review ---------- */
+let FR={available:false,joined:false,me:null,tab:"feed",view:null};
+function avHTML(u, big, plain){ const av=avBare(u,big), m=u&&u.stats&&u.stats.main;
+  return !plain && m && CH.by[m] ? `<div class="av-wrap" title="Main: ${esc(CH.by[m].name)}">${av}<span class="mini">${emSVG(m)}</span></div>` : av; }
+function avBare(u, big){ const ini=esc(((u&&(u.display_name||u.username))||"?").trim().charAt(0).toUpperCase());
+  return u&&u.avatar ? `<div class="av ${big?"lg":""}" style="background-image:url('${esc(imgVia(u.avatar))}')"></div>` : `<div class="av ${big?"lg":""}">${ini}</div>`; }
+async function friendsOpen(){
+  if(!CH.list.length) try{ await chLoad(); }catch(e){}
+  try{ Object.assign(FR, await api("/api/social")); }catch(e){}
+  friendsRender();
+}
+function frHead(sub){ return `<div class="fr-hero"><small class="hint" style="display:block;font:600 11px Inter;letter-spacing:.3em;margin-bottom:14px">KOSAKSI.CO · FRIENDS</small><h1>Play together,<br><em>even apart.</em></h1><p class="sub" style="margin:14px 0 22px">${sub}</p></div>`; }
+function friendsRender(){
+  const box=$("#frBox");
+  if(!FR.available){ box.innerHTML=frHead("Follow your friends: see what they play, rate and review.")+
+    `<div class="box"><b>Friends is coming soon.</b><p class="hint" style="margin:6px 0 0">Your diary already works: rate, heart and review your games in Diary, and they'll be ready to share the day Friends opens.</p></div>`; return; }
+  if(!FR.joined){ box.innerHTML=frHead("Follow your friends: see what they play, rate and review.")+`<div class="fr-join"><div>
+      <h2 style="margin:0">Join with Discord</h2>
+      <ul><li>Uses the Discord login you already have. No new account, no password.</li>
+        <li>Shared: your Discord name and picture, your diary ratings, hearts and reviews, your top 4, your hours, and the game you're playing now (never while it's hidden).</li>
+        <li>People follow you by your Discord name. Leave any time and everything is deleted.</li></ul>
+      <button class="btn primary" id="frJoin" type="button">Join Friends</button></div>
+      <div class="mock"><div>${avHTML({username:"shiva"})}<span><b>shiva</b> rated Hades ★★★★½</span></div>
+        <div>${avHTML({username:"anto"})}<span><b>anto</b> is playing Slay the Spire 2</span></div>
+        <div>${avHTML({username:"you"})}<span><b>you</b> ♥ Silksong · “worth every hour”</span></div></div></div>`;
+    $("#frJoin").onclick=async e=>{ const b=e.currentTarget; b.innerHTML='<span class="spin"></span>';
+      try{ const j=await api("/api/social/join",{}); FR.joined=true; FR.me=j.me; toast("You're on Friends. Find people you know in Find people."); FR.tab="find"; friendsRender(); }
+      catch(err){ toast(err.message,true); b.textContent="Join Friends"; } };
+    return; }
+  box.innerHTML=frHead("What your friends play, rate and review.")+
+    `<div class="fr-tabs"><span class="chip ${FR.tab==="feed"?"on":""}" data-t="feed">Feed</span><span class="chip ${FR.tab==="find"?"on":""}" data-t="find">Find people</span><span class="chip ${FR.tab==="me"?"on":""}" data-t="me">Your profile</span></div><div id="frBody">${skelRows(3)}</div>`;
+  $(".fr-tabs").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; FR.tab=c.dataset.t; FR.view=null; friendsRender(); };
+  if(FR.view) frProfile(FR.view); else if(FR.tab==="feed") frFeed(); else if(FR.tab==="find") frFind(); else frProfile("");
+}
+async function frGet(path){ try{ return await api(path); }catch(e){ if(/Join Friends|ended/.test(e.message)){ FR.joined=false; friendsRender(); } $("#frBody") && ($("#frBody").innerHTML=`<div class="box"><b>${esc(e.message)}</b></div>`); throw e; } }
+function frLogHTML(it, i){
+  const u=it.user||{};
+  const verb = it.review ? "reviewed" : it.rating ? "rated" : "hearted";
+  return `<div class="fr-item" style="animation-delay:${Math.min(i,10)*35}ms">${avHTML(u)}
+    <div><div class="who"><a data-user="${esc(u.id)}">${esc(u.display_name||u.username)}</a> ${verb} · ${ago(it.at)}</div>
+      <h4>${esc(it.game.name)}</h4>
+      <div class="meta">${it.rating?`<span class="stars">${starsHTML(it.rating)}</span>`:""}${it.liked?`<span>♥</span>`:""}${it.hours?`<span>${Math.round(it.hours)}h played</span>`:""}</div>
+      ${it.review?`<p>${esc(it.review)}</p>`:""}
+      <div class="meta"><button class="likeb ${it.you_liked?"on":""}" data-like="${it.id}" data-on="${it.you_liked?1:0}"><span class="h">♥</span> ${it.likes?it.likes+" like"+(it.likes===1?"":"s"):"Like"}</button></div></div>
+    ${posterHTML(it.game.poster, it.game.name, "pi")}</div>`;
+}
+async function frFeed(){
+  const j=await frGet("/api/social/feed");
+  const now = j.playing.length ? `<label class="f" style="margin:0 0 8px">Playing now</label><div class="fr-now">${j.playing.map(u=>`<div class="np" data-user="${esc(u.id)}">${posterHTML(u.now_playing.poster, u.now_playing.name, "pi").replace("</div>",`<i>LIVE</i>${avHTML(u,false,true)}</div>`)}<b>${esc(u.now_playing.name)}</b><small>${esc(u.display_name||u.username)}${u.now_playing.main&&CH.by[u.now_playing.main]?" · as "+esc(CH.by[u.now_playing.main].name):""}</small></div>`).join("")}</div>` : "";
+  $("#frBody").innerHTML = now + (j.items.length ? j.items.map(frLogHTML).join("")
+    : `<div class="box"><b>Your feed is quiet.</b><p class="hint" style="margin:6px 0 0">Follow people in Find people, and their ratings and reviews show up here.</p></div>`);
+}
+async function frFind(){
+  $("#frBody").innerHTML=`<input class="fr-search" id="frQ" placeholder="Search by Discord name, like @shiva" autocomplete="off"><div id="frRes"></div><label class="f" style="margin:24px 0 4px">You follow</label><div id="frFollowing"><span class="spin"></span></div>`;
+  let t=null; $("#frQ").oninput=()=>{ clearTimeout(t); t=setTimeout(async()=>{ const q=$("#frQ").value.trim();
+    if(q.length<2){ $("#frRes").innerHTML=""; return; }
+    try{ const j=await api("/api/social/search?q="+encodeURIComponent(q)); $("#frRes").innerHTML = j.users.length ? j.users.map(frPerson).join("") : `<p class="hint">No one called that on Friends yet. Invite them: they join from kosaksi.co → Friends.</p>`; }catch(e){ toast(e.message,true); } },300); };
+  setTimeout(()=>$("#frQ").focus(),30);
+  try{ const j=await api("/api/social/following"); $("#frFollowing").innerHTML = j.users.length ? j.users.map(u=>frPerson({...u,you_follow:true})).join("") : `<p class="hint">No one yet.</p>`; }catch(e){ $("#frFollowing").innerHTML=""; }
+}
+function frPerson(u){ return `<div class="fr-person">${avHTML(u)}<div data-user="${esc(u.id)}"><b>${esc(u.display_name||u.username)}</b><small>@${esc(u.username)}${u.now_playing?" · playing "+esc(u.now_playing.name):""}</small></div>
+  ${u.me?`<span class="hint">you</span>`:`<button class="btn sm follow ${u.you_follow?"on":""}" data-follow="${esc(u.id)}" data-on="${u.you_follow?1:0}">${u.you_follow?"Following":"Follow"}</button>`}</div>`; }
+async function frProfile(id){
+  const j=await frGet("/api/social/user"+(id?"?id="+encodeURIComponent(id):"")), u=j.user;
+  const st=u.stats||{};
+  const coverImg=((u.top4||[])[0]||{}).poster || ((j.logs||[]).find(l=>l.game.poster)||{game:{}}).game.poster || (u.now_playing||{}).poster;
+  $("#frBody").innerHTML=`<div class="fr-pp">${id&&FR.tab!=="me"?`<button class="btn sm" id="frBack" type="button" style="margin-bottom:12px">← Back</button>`:""}
+    <div class="cover">${coverImg?`<i style="background-image:url('${esc(imgVia(coverImg))}')"></i>`:""}${st.main&&CH.by[st.main]?`<div class="mainmark em-bw">${emSVG(st.main)}</div>`:""}</div>
+    <div class="head">${avHTML(u,true)}<div><h2>${esc(u.display_name||u.username)}</h2><small>@${esc(u.username)}${j.follows_you?" · follows you":""}${st.dna?" · Character DNA: "+esc(st.dna):""}</small></div>
+      <div style="margin-left:auto">${j.me?"":`<button class="btn follow ${j.you_follow?"on":""}" data-follow="${esc(u.id)}" data-on="${j.you_follow?1:0}">${j.you_follow?"Following":"Follow"}</button>`}</div></div>
+    ${u.now_playing?`<div class="np-line"><i></i>Playing ${esc(u.now_playing.name)} now</div>`:""}${st.main&&CH.by[st.main]?`<div class="mainline"><span class="em">${emSVG(st.main)}</span>Main: <b>${esc(CH.by[st.main].name)}</b>${j.me?` · <a id="frMain" style="cursor:pointer;text-decoration:underline">change</a>`:""}</div>`:(j.me?`<div class="mainline" style="padding-left:12px"><a id="frMain" style="cursor:pointer">Choose your main →</a></div>`:"")}
+    ${j.me?`<textarea class="lc-in" id="frBio" maxlength="160" placeholder="A line about you (160 characters)" style="width:100%;max-width:560px;min-height:54px;margin:-6px 0 18px;resize:vertical">${esc(u.bio||"")}</textarea>`:(u.bio?`<div class="bio">${esc(u.bio)}</div>`:"")}
+    <div class="nums"><div><b>${st.games||0}</b><small>GAMES</small></div><div><b>${(st.hours||0).toLocaleString()}</b><small>HOURS</small></div><div><b>${j.logs.length}</b><small>IN DIARY</small></div><div><b>${j.followers}</b><small>FOLLOWERS</small></div><div><b>${j.following}</b><small>FOLLOWING</small></div></div>
+    <div class="sec">Favourites <small>TOP 4</small></div>
+    <div class="grid4">${[0,1,2,3].map(i=>{ const g=(u.top4||[])[i]; return g?posterHTML(g.poster,g.name,"",`title="${esc(g.name)}"`):`<div style="opacity:.3"></div>`; }).join("")}</div>
+    <div class="sec">Diary <small>${j.logs.length} ${j.logs.length===1?"GAME":"GAMES"}</small></div>
+    <div class="logs">${j.logs.map(l=>`<div class="lg" title="${esc(l.review||l.game.name)}">${posterHTML(l.game.poster,l.game.name,"pi")}<span class="stars">${l.rating?starsHTML(l.rating):""}</span>${l.liked?" ♥":""}<small>${esc(l.game.name)}</small></div>`).join("")||`<p class="hint">Nothing rated yet.</p>`}</div>
+    ${j.me?`<div style="display:flex;gap:10px;margin:34px 0 20px"><button class="btn" id="frLeave" type="button">Leave Friends</button><span class="hint" style="align-self:center">Deletes your profile, diary, follows and likes from Friends. Your diary stays on this computer.</span></div>`:""}</div>`;
+  if($("#frBack")) $("#frBack").onclick=()=>{ FR.view=null; friendsRender(); };
+  if($("#frMain")) $("#frMain").onclick=()=>mainOpen(null,"");
+  if($("#frBio")){ let t=null; $("#frBio").oninput=()=>{ clearTimeout(t); t=setTimeout(()=>api("/api/social/profile",{bio:$("#frBio").value}).then(()=>toast("Saved.")).catch(e=>toast(e.message,true)),900); }; }
+  if($("#frLeave")) $("#frLeave").onclick=async()=>{ if(!confirm("Leave Friends? Your profile, diary, follows and likes on Friends are deleted.")) return;
+    try{ await api("/api/social/leave",{delete:true}); FR.joined=false; FR.me=null; toast("You've left Friends. Everything there is deleted."); friendsRender(); }catch(e){ toast(e.message,true); } };
+}
+$("#frBox").addEventListener("click", async e=>{
+  const f=e.target.closest("[data-follow]"), l=e.target.closest("[data-like]"), u=e.target.closest("[data-user]");
+  if(f){ const on=f.dataset.on!=="1";
+    try{ await api("/api/social/follow",{id:f.dataset.follow,on}); f.dataset.on=on?1:0; f.classList.toggle("on",on); f.textContent=on?"Following":"Follow"; }catch(err){ toast(err.message,true); } return; }
+  if(l){ const on=l.dataset.on!=="1";
+    try{ const j=await api("/api/social/like",{id:+l.dataset.like,on}); l.dataset.on=on?1:0; l.classList.toggle("on",on); l.innerHTML='<span class="h">♥</span> '+(j.likes?j.likes+" like"+(j.likes===1?"":"s"):"Like"); }catch(err){ toast(err.message,true); } return; }
+  if(u && u.dataset.user){ FR.view=u.dataset.user; friendsRender(); }
+});
+
 /* ---------- Year in review: your year in games, and a card to share ---------- */
 let YR=null;
 function hrs(secs){ const h=secs/3600; return h>=10 ? Math.round(h)+"h" : h>=1 ? h.toFixed(1).replace(/\.0$/,"")+"h" : Math.max(1,Math.round(secs/60))+"m"; }
@@ -2649,7 +3246,9 @@ $("#wizCustom").onclick=e=>{ e.preventDefault(); $("#wiz").classList.remove("on"
   openCustom({name:$("#wizName").value.trim(), exe:W.exe, path:W.path}); };
 
 /* ---------- settings ---------- */
-function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
+function momentsSettings(){ if(!S) return; $("#s_moments").value=S.moments_mode||"card";
+  $("#s_momentMin").value=String(S.moment_minutes||5); $("#s_momentMin").style.display=(S.moments_mode||"card")==="card"?"":"none"; }
+function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); momentsSettings(); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
   $("#s_startup").classList.toggle("on",!!S.startup); $("#startupRow").style.display=S.platform==="linux"?"none":"";
   platformText(); }
 function platformText(){

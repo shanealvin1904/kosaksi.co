@@ -7,7 +7,7 @@ exec > >(tee "$LOG") 2>&1
 set -e
 echo "kosaksi.co: building the Mac app ($(uname -m))..."
 WORK="$(mktemp -d /tmp/kosaksi-build.XXXX)"
-cp -R "$HERE/app.py" "$HERE/discord_ipc.py" "$HERE/discord_auth.py" "$HERE/games_db.py" "$HERE/updater.py" "$HERE/dna.py" "$HERE/journal.py" "$HERE/stats.py" "$HERE/tray.py" "$HERE/appwindow.py" "$HERE/finder.py" "$HERE/glow.py" "$HERE/web" "$HERE/assets" "$WORK/"
+cp -R "$HERE/app.py" "$HERE/discord_ipc.py" "$HERE/discord_auth.py" "$HERE/games_db.py" "$HERE/updater.py" "$HERE/dna.py" "$HERE/journal.py" "$HERE/moments.py" "$HERE/social.py" "$HERE/stats.py" "$HERE/tray.py" "$HERE/appwindow.py" "$HERE/finder.py" "$HERE/glow.py" "$HERE/web" "$HERE/assets" "$WORK/"
 cd "$WORK"
 PY=$(command -v python3)
 echo "Using $PY ($($PY --version))"
