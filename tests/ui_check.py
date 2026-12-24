@@ -289,7 +289,7 @@ with sync_playwright() as pw:
     pg.click("#lcPlus")
     check("party size shows on the card", wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("party") or {}).get("size") == [2, 4], 5),
           discord.activity)
-    check("and in the preview", "Ranked (2 of 4)" in pg.inner_text("#pvState"), pg.inner_text("#pvState"))
+    check("and in the preview", wait(lambda: "Ranked (2 of 4)" in pg.inner_text("#pvState")), pg.inner_text("#pvState"))
     if shots:
         pg.screenshot(path=os.path.join(shots, "4b-live-controls.png"))
     pg.click("#lcHide")
