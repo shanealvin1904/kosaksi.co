@@ -82,6 +82,7 @@ KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
 APP_VERSION = "1.8.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
+CLOSE_ACTIONS = ("background", "quit")   # what closing the window does (asked the first time)
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
 
@@ -584,6 +585,7 @@ class PresenceManager:
         self.auth_error = ""
         self.last_push = 0
         self.dismissed_exe = None     # game the user pressed Stop on; don't re-show until it closes
+        self.exe_seen = False         # a hand-started game's program was seen running (so its closing ends it)
         self.running_exes = []
         self.lock = threading.RLock()
         self.journal = journal.Journal(os.path.join(os.path.dirname(CONFIG_PATH), "journal.json"))
@@ -1000,6 +1002,8 @@ class PresenceManager:
             if not (same_game and game.get("keep_timer", True)) or not self.started_at:
                 self.started_at = time.time()
             self.frame_index = 0
+            if not same_game:
+                self.exe_seen = False
             self.started_by_auto = auto
             self.manual_since = None if auto else time.time()
             if not auto:
@@ -1022,6 +1026,7 @@ class PresenceManager:
             self.started_by_auto = False
             self.hidden = False               # "Hide from Discord" is for this session: the next game shows again
             self.away_paused = False
+            self.exe_seen = False
             self.journal.end()
             if self.ipc:
                 self.ipc.clear_activity()
@@ -1127,10 +1132,16 @@ class PresenceManager:
                 last_refresh = now
                 self.refresh_login()
             # every 5 s when nothing's running; every 15 s while a detected game runs (only to see it close)
-            every = 14 if (self.game and self.started_by_auto) else 4
-            if self.cfg.get("auto_detect") and self.logged_in and now - last_detect > every:
+            every = 14 if self.game else 4
+            detect = self.cfg.get("auto_detect") and self.logged_in
+            watch = bool(self._watched_exe())
+            if (detect or watch) and now - last_detect > every:
                 last_detect = now
-                self._auto_detect()
+                procs = running_processes()
+                if watch:
+                    self.watch_hand_started(procs)
+                if detect:
+                    self._auto_detect(procs)
 
     # -- "Still playing?": a session started by hand (phone and console games) stops by itself after a while
     def manual_limit(self):
@@ -1157,13 +1168,32 @@ class PresenceManager:
             if self.game and not self.started_by_auto:
                 self.manual_since = time.time()
 
-    def _auto_detect(self):
+    def _watched_exe(self):
+        """The program of a game started by hand (Go live), if it has one: when it closes, the session ends."""
+        g = self.game
+        if not g or self.started_by_auto:
+            return ""
+        return str(g.get("exe") or "").strip().lower()
+
+    def watch_hand_started(self, procs):
+        """A game started by hand whose program we saw running stops when that program closes, instead of
+        staying on your profile until "Still playing?" (phone and console games have no program: unchanged)."""
+        with self.lock:
+            exe = self._watched_exe()
+            if not exe or not procs:                   # no list at all means it couldn't be read: change nothing
+                return
+            if exe in procs:
+                self.exe_seen = True
+            elif self.exe_seen:
+                self.stop()
+
+    def _auto_detect(self, procs=None):
         if not self.logged_in:
             return                                     # nothing shows until someone logs in
         lib = [g for g in self.cfg.get("library", []) if g.get("exe") and not g.get("never_auto")]
         if not lib:
             return
-        procs = running_processes()
+        procs = running_processes() if procs is None else procs
         self.running_exes = sorted({g["exe"].strip().lower() for g in lib if g["exe"].strip().lower() in procs})
         if self.dismissed_exe and self.dismissed_exe not in procs:
             self.dismissed_exe = None                      # that game closed; next launch shows again
@@ -1183,7 +1213,8 @@ class PresenceManager:
     def state(self):
         with self.lock:
             return {
-                "config": {k: self.cfg.get(k) for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge")},
+                "config": {k: self.cfg.get(k) for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge",
+                                                         "close_action")},
                 "dna_badge": self.dna_badge(),
                 "community_posters": bool(games_db.sgdb_key_for(self.cfg.get("sgdb_key", ""))),
                 "gif_search": bool(games_db.BUILT_IN_KLIPY_KEY),
@@ -1298,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
     # updates work without logging in, so a fix for a login problem can always reach you
     OPEN_PATHS = {"/", "/index.html", "/api/builtin", "/api/state", "/api/auth/start", "/auth/callback", "/api/quit",
                   "/api/logout", "/api/updates", "/api/updates/check", "/api/updates/install", "/api/updates/settings",
-                  "/api/updates/seen", "/api/roadmap", "/api/show_window", "/api/edition"}
+                  "/api/updates/seen", "/api/roadmap", "/api/show_window", "/api/edition", "/api/close_choice"}
 
     def _need_login(self, path):
         if path in self.OPEN_PATHS or path in FONT_FILES or path.startswith("/posters/") or manager.logged_in:
@@ -1483,6 +1514,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/show_window":
             return self._json({"ok": show_app_window()})
+        if path == "/api/close_choice":
+            # the answer to "keep running or quit?" asked when the window was first closed
+            choice = data.get("choice")
+            if choice not in CLOSE_ACTIONS:
+                return self._json({"ok": False, "error": "Pick background or quit."}, 400)
+            with manager.lock:
+                manager.cfg["close_action"] = choice
+                save_config(manager.cfg)
+            self._json({"ok": True})
+            if choice == "quit":
+                threading.Thread(target=quit_from_window, daemon=True).start()
+            elif APP_WINDOW is not None:
+                APP_WINDOW.hide()
+            return
         if path == "/api/edition":
             action = data.get("action")
             if action == "seen":
@@ -1557,6 +1602,8 @@ class Handler(BaseHTTPRequestHandler):
             for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge"):
                 if k in data:
                     manager.cfg[k] = bool(data[k]) if k == "dna_badge" else data[k]
+            if "close_action" in data:
+                manager.cfg["close_action"] = data["close_action"] if data["close_action"] in CLOSE_ACTIONS else None
             if "away_minutes" in data:
                 try:
                     m = int(data["away_minutes"])
@@ -1927,7 +1974,8 @@ def run_as_app(server, url):
         and sys.platform in ("win32", "darwin") and appwindow.available()
     if not wanted:
         return False
-    APP_WINDOW = appwindow.AppWindow(url, os.path.join(_data_dir(), "window"))
+    APP_WINDOW = appwindow.AppWindow(url, os.path.join(_data_dir(), "window"),
+                                     close_choice=lambda: manager.cfg.get("close_action"), on_quit=quit_from_window)
     hidden = "--background" in sys.argv or "--no-browser" in sys.argv     # started with the computer: tray only
     threading.Thread(target=server.serve_forever, daemon=True).start()
     tray.TOGGLE_HIDDEN = lambda: manager.set_hidden(not manager.hidden)

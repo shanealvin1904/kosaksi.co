@@ -336,6 +336,7 @@ a.btn{text-decoration:none;color:inherit}
 .banner{margin:-6px 0 20px;padding:12px 16px;border-radius:14px;background:rgba(250,166,26,.12);border:1px solid rgba(250,166,26,.35);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .modal{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;place-items:center;padding:30px}
 .modal.on{display:grid;animation:fade .25s}
+html:not(.native) .only-native{display:none!important}
 .sheet{position:relative;width:min(820px,100%);max-height:92vh;overflow:auto;background:#121219;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 40px 120px -20px #000}
 .card .exe{position:absolute;bottom:auto;top:10px;right:10px;font:700 9px Inter;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.6)}
 #pp{z-index:12}
@@ -1242,6 +1243,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div class="toggle" id="startupRow" style="margin-bottom:12px"><div><b style="font-size:14px" id="startupTitle">Start with Windows</b><div class="hint">Runs quietly in the background, so your games show up even if you never open this window.</div></div><button class="switch" id="s_startup"></button></div>
         <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Pause when I'm away</b><div class="hint">A game you started by hand leaves your profile after this long without keyboard or mouse, and comes back when you do. Games found by auto-detect keep showing (controllers don't count as activity).</div></div>
           <select id="s_away" aria-label="Pause when I'm away"><option value="0">Never</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
+        <div class="toggle only-native" style="margin-bottom:12px"><div><b style="font-size:14px">Keep running when I close the window</b><div class="hint">On: kosaksi.co stays in the background (the icon next to the clock) so your games still show. Off: closing the window quits it.</div></div><button class="switch" id="s_closeBg"></button></div>
         <div class="toggle"><div><b style="font-size:14px">Auto-detect games</b><div class="hint">Go live when a saved game's program starts, and stop when it closes.</div></div><button class="switch" id="s_auto"></button></div>
       </div>
       <div class="box">
@@ -1250,7 +1252,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
       </div>
       <div style="display:flex;gap:10px"><button class="btn primary" id="saveSettings">Save settings</button>
       <button class="btn danger" id="quitApp">Quit kosaksi.co</button></div>
-      <p class="hint" style="margin-top:10px">Closing this window keeps kosaksi.co running in the background so your games still show. Use Quit to stop it completely.</p>
+      <p class="hint" style="margin-top:10px">Quit stops kosaksi.co completely and takes your game off Discord.</p>
     </section>
   </main>
 
@@ -1430,6 +1432,11 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 <div class="menu" id="menu"></div>
 <div class="modal" id="wn"><div class="sheet"><div class="uhero"><div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.4-.7z"/></svg></div><div><h2 id="wnTitle">What's new</h2><div class="uver" id="wnSub"></div></div></div>
   <div class="notes" id="wnNotes"></div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn primary" id="wnOk">Got it</button></div></div></div>
+<div class="modal" id="cc" style="z-index:400" role="dialog" aria-labelledby="ccTitle"><div class="sheet">
+  <h2 id="ccTitle">Keep kosaksi.co running?</h2>
+  <p class="hint" style="font-size:14px;margin:10px 0 0">Keep it running in the background (the icon next to the clock) and your games show on Discord by themselves whenever you play. Or have it quit completely each time you close this window.</p>
+  <p class="hint" style="margin:8px 0 0">We'll remember your answer. You can change it any time in Settings.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button class="btn danger" id="ccQuit">Quit kosaksi.co</button><button class="btn primary" id="ccBg">Keep running in the background</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <div class="modal" id="shareM"><div class="sheet" style="width:min(760px,100%)">
@@ -2650,7 +2657,7 @@ $("#wizCustom").onclick=e=>{ e.preventDefault(); $("#wiz").classList.remove("on"
 
 /* ---------- settings ---------- */
 function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
-  $("#s_startup").classList.toggle("on",!!S.startup); $("#startupRow").style.display=S.platform==="linux"?"none":"";
+  $("#s_startup").classList.toggle("on",!!S.startup); $("#s_closeBg").classList.toggle("on",S.config?.close_action!=="quit"); $("#startupRow").style.display=S.platform==="linux"?"none":"";
   platformText(); }
 function platformText(){
   const mac=S.platform==="mac";
@@ -2663,6 +2670,15 @@ function platformText(){
 $("#s_auto").onclick=e=>e.currentTarget.classList.toggle("on");
 $("#s_startup").onclick=async e=>{const on=!e.currentTarget.classList.contains("on");
   try{await api("/api/startup",{enabled:on});e.currentTarget.classList.toggle("on",on);toast(on?"kosaksi.co will start automatically when you log in.":"It won't start automatically anymore.")}catch(err){toast(err.message,true)}};
+$("#s_closeBg").onclick=async e=>{const on=!e.currentTarget.classList.contains("on");
+  try{await api("/api/config",{close_action:on?"background":"quit"});e.currentTarget.classList.toggle("on",on);S.config.close_action=on?"background":"quit";
+  toast(on?"Closing the window keeps kosaksi.co running in the background.":"Closing the window now quits kosaksi.co.")}catch(err){toast(err.message,true)}};
+// asked by the app window the first time it's closed (appwindow.py): keep running in the background, or quit
+window.kosaksiAskClose=function(){ $("#cc").classList.add("on"); $("#ccBg").focus(); return true; };
+$("#ccBg").onclick=async()=>{ $("#cc").classList.remove("on"); if(S.config) S.config.close_action="background";
+  try{ await api("/api/close_choice",{choice:"background"}); }catch(e){} };
+$("#ccQuit").onclick=async()=>{ try{ await api("/api/close_choice",{choice:"quit"}); }catch(e){}
+  document.body.innerHTML="<div style='display:grid;place-items:center;height:100vh;font-family:Inter;color:#888'>kosaksi.co has quit. You can close this window.</div>"; };
 $("#quitApp").onclick=async()=>{ await api("/api/quit",{}); document.body.innerHTML="<div style='display:grid;place-items:center;height:100vh;font-family:Inter;color:#888'>kosaksi.co has quit. You can close this window.</div>"; };
 $("#saveSettings").onclick=async()=>{ await api("/api/config",{client_id:$("#s_cid").value.trim(),rawg_key:$("#s_rawg").value.trim(),sgdb_key:$("#s_sgdb").value.trim(),auto_detect:$("#s_auto").classList.contains("on")}); toast("Settings saved."); refresh(); };
 
