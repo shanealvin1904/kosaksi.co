@@ -1038,7 +1038,7 @@ class PresenceManager:
         if g.get("small_image"):
             assets["small_image"] = g["small_image"]
             assets["small_text"] = _clip(g.get("small_text") or "PC")
-        elif badge:                      # your main (or Character DNA) in the corner of the poster                      # Character DNA in the corner of the poster, if switched on
+        elif badge:                      # your main (or Character DNA) in the corner of the poster
             assets["small_image"], assets["small_text"] = badge["image"], _clip(badge["text"])
         details = self.card_line(g)
         if details:
