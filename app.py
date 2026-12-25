@@ -32,6 +32,7 @@ import edition
 import finder
 import glow
 import games_db
+import game_icons
 import journal
 import moments
 import social
@@ -83,7 +84,7 @@ IS_WINDOWS = sys.platform == "win32"
 # Create it once at https://discord.com/developers/applications (name it "kosaksi.co") and paste the ID here.
 KOSAKSI_APP_ID = "1582012219107975180"
 COMPAT_RETRY = 600   # seconds the classic card is used after Discord rejects the newer fields, before trying again
-APP_VERSION = "1.10.0"   # a newer kosaksi.co replaces an older one that is still running
+APP_VERSION = "1.11.0"   # a newer kosaksi.co replaces an older one that is still running
 SLEEP_GAP = 90                 # seconds with no tick = the computer slept
 STILL_PLAYING_HOURS = 4        # hand-started sessions ask "Still playing?" and stop after this
 STILL_PLAYING_WARN = 15 * 60   # start asking this long before
@@ -608,6 +609,8 @@ class PresenceManager:
         self._players = {}            # Steam app id -> (when asked, players right now or None)
         self._players_busy = set()
         self.social = social.Client(self.cfg, lambda: save_config(self.cfg))
+        self.icons = game_icons.GameIcons(os.path.join(os.path.dirname(CONFIG_PATH), "discord_games.json"))
+        self._bad_apps = set()        # game apps Discord wouldn't let us use: kosaksi.co's own app instead
         self._now_sent = 0            # when Friends was last told what you're playing
         self._auth = None
         self.auth_error = ""
@@ -632,6 +635,35 @@ class PresenceManager:
 
     def default_client_id(self):
         return (self.cfg.get("client_id") or KOSAKSI_APP_ID or "").strip()
+
+    def game_icon(self, g):
+        """The game's own Discord app (so its logo shows beside your name), if Discord knows the game."""
+        if not g or self.cfg.get("game_icons") is False:
+            return None
+        own = str(g.get("client_id") or "").strip()
+        if own and own != self.default_client_id():
+            return None                             # a Discord app picked for this game by hand wins
+        found = self.icons.find(g)
+        return found if found and found["id"] not in self._bad_apps else None
+
+    def client_for(self, g):
+        icon = self.game_icon(g)
+        return icon["id"] if icon else (str(g.get("client_id") or "").strip() or self.default_client_id())
+
+    def _send_card(self, g):
+        """Send the card through the game's own Discord app; if Discord refuses that app, use kosaksi.co's."""
+        cid = self.client_for(g)
+        try:
+            self._send(cid, self.build_activity(g))
+        except DiscordIPCError as e:
+            icon = self.game_icon(g)
+            if not icon or icon["id"] != cid or "Discord desktop app is open" in str(e):
+                raise
+            self._bad_apps.add(cid)
+            if self.ipc and self.ipc.client_id == cid:
+                self.ipc.close()
+                self.ipc = None
+            self._send(self.client_for(g), self.build_activity(g))
 
     def _send(self, client_id, activity):
         """Send the card to Discord.
@@ -1214,7 +1246,6 @@ class PresenceManager:
 
     def start(self, game, auto=False):
         with self.lock:
-            client_id = (game.get("client_id") or self.default_client_id()).strip()
             # Steam box art doesn't exist for every game; fall back to the header image.
             if game.get("source") == "Steam" and game.get("poster") and not game.get("custom_image"):
                 if not games_db.url_exists(game["poster"]):
@@ -1242,7 +1273,7 @@ class PresenceManager:
             if not auto:
                 self.dismissed_exe = None
             try:
-                self._send(client_id, self.build_activity(game))
+                self._send_card(game)
                 self.last_error = ""
                 self.last_push = time.time()
             except DiscordIPCError as e:
@@ -1320,8 +1351,7 @@ class PresenceManager:
 
     def _push(self):
         try:
-            client_id = (self.game.get("client_id") or self.default_client_id()).strip()
-            self._send(client_id, self.build_activity(self.game))
+            self._send_card(self.game)
             self.last_error = ""
             self.last_push = time.time()
         except DiscordIPCError as e:
@@ -1331,6 +1361,7 @@ class PresenceManager:
     def _loop(self):
         last_frame = last_detect = last_retry = last_hello = last_moment = 0
         last_social = time.time()
+        last_icons = 0
         last_refresh = -10 ** 9
         last_tick = time.time()
         while True:
@@ -1388,6 +1419,9 @@ class PresenceManager:
                 if now - last_social > 300:
                     last_social = now
                     self.social.later(self.sync_friends)
+            if now - last_icons > 6 * 3600 and self.cfg.get("game_icons") is not False:
+                last_icons = now
+                self.icons.refresh_soon()                  # fetched again only once a week
             if self.logged_in and now - last_refresh > 3600:
                 last_refresh = now
                 self.refresh_login()
@@ -1450,6 +1484,8 @@ class PresenceManager:
             return {
                 "config": {k: self.cfg.get(k) for k in ("client_id", "rawg_key", "sgdb_key", "auto_detect", "dna_badge")},
                 "dna_badge": self.dna_badge(),
+                "game_icons": self.cfg.get("game_icons") is not False,
+                "game_icon": self.game_icon(self.game) if self.game else None,
                 "main": dna.card(self.cfg.get("main")), "main_badge": self.cfg.get("main_badge") is not False,
                 "main_now": dna.card(self.main_of(self.game)) if self.game else None,
                 "community_posters": bool(games_db.sgdb_key_for(self.cfg.get("sgdb_key", ""))),
@@ -1665,6 +1701,9 @@ class Handler(BaseHTTPRequestHandler):
                                        if time.localtime(s["start"]).tm_year == year])
                 review["dna"] = d.get("character") if d.get("ready") else None
             self._json(review)
+        elif u.path == "/api/game_icon":
+            one = lambda k: (q.get(k) or [""])[0][:300]
+            self._json({"icon": manager.game_icon({"name": one("name"), "exe": one("exe"), "client_id": one("client_id")})})
         elif u.path == "/api/characters":
             game = (q.get("game") or [""])[0][:120]
             sug = dna.suggested(game)
@@ -1865,6 +1904,13 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     m = 0
                 manager.cfg["away_minutes"] = m if m in AWAY_CHOICES else 0
+            if "game_icons" in data:
+                manager.cfg["game_icons"] = bool(data["game_icons"])
+                if manager.game:
+                    with manager.lock:
+                        manager._push()               # the card moves to (or back from) the game's own app now
+                if manager.cfg["game_icons"]:
+                    manager.icons.refresh_soon()
             if "moments_mode" in data:
                 manager.cfg["moments_mode"] = data["moments_mode"] if data["moments_mode"] in moments.MODES else "card"
                 if manager.cfg["moments_mode"] != "card" and manager.moment:
