@@ -846,13 +846,25 @@ with sync_playwright() as pw:
             pg.locator("#soonBox").screenshot(path=os.path.join(shots, "12b-coming-soon.png"))
         _next = (app.updater.clean_roadmap(T.read_json(os.path.join(T.ROOT, "web", "roadmap.json"))) or {}).get("next")
         _counting = bool(_next and _next["ts"] > time.time())
+        _just_out = bool(_next and not _counting and _next["ts"] > time.time() - 6 * 3600 + 60)   # "it's here" for 6 hours
         if _counting:      # a launch is set in the built-in list: its countdown shows, with its title
             check("the countdown to the next launch shows", pg.is_visible("#cdBox") and _next["title"] in pg.inner_text("#cdBox"))
+        elif _just_out:
+            check("a launch from the last few hours still shows that it's here", pg.is_visible("#cdBox") and "It's here" in pg.inner_text("#cdBox"))
         else:
             check("no countdown until the next launch is set", not pg.is_visible("#cdBox"))
         check("each planned feature has its own moving preview",
               all(pg.locator("#soonList " + c).count() == 1 for c in (".pv-stats", ".pv-rot", ".pv-share")))
         check("no emojis anywhere in Coming soon", not __import__("re").search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", pg.inner_text("#soonBox") + pg.inner_text("#soonStrip")))
+        # after the launch: a copy that a later check found up to date says it has the update, not that it's fetching one
+        _have = pg.evaluate("""() => { const keepN = NEXT, keepU = U, now = Math.floor(Date.now()/1000);
+            showNext({ts: now - 60, title: "Test launch", items: []});
+            U = {...keepU, state: "uptodate", checked_at: now}; cdTick(); const a = $("#cdWhen").innerText;
+            U = {...keepU, state: "uptodate", checked_at: now - 3600}; cdTick(); const b = $("#cdWhen").innerText;
+            U = keepU; showNext(keepN); if(!keepN) clearInterval(cdTimer);
+            return [a, b]; }""")
+        check("after a launch an up-to-date copy says it already has the update", "you have it" in _have[0] and "fetching" not in _have[0], _have)
+        check("after a launch a copy not yet checked says the update is on its way", "fetching" in _have[1], _have)
         pg.click("[data-page=library]")
         check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower()
               and (("Next update in" in pg.inner_text("#soonStrip")) == _counting), pg.inner_text("#soonStrip"))

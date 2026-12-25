@@ -3423,10 +3423,14 @@ function cdTick(){
   const tick = $("#soonTick");
   if(tick && $("#soonStrip").style.display!=="none"){
     tick.classList.remove("out");
-    tick.innerHTML = left ? `<em>Next update in ${cdText(left)}</em> <small>${esc(NEXT.title)}</small>` : `<em>The update is arriving now</em> <small>kosaksi.co updates itself in a few minutes</small>`;
+    tick.innerHTML = left ? `<em>Next update in ${cdText(left)}</em> <small>${esc(NEXT.title)}</small>`
+      : cdHaveIt() ? `<em>You have the latest update</em> <small>${esc(NEXT.title)} is installed</small>`
+      : `<em>The update is arriving now</em> <small>kosaksi.co updates itself in a few minutes</small>`;
   }
   if(!left){
-    $("#cdWhen").innerHTML = "<b>It's here.</b> kosaksi.co is fetching the update and installs it by itself (never while a game is showing on your profile).";
+    // a check made after the launch said this copy is already current: it has the update, so don't say it's fetching one
+    $("#cdWhen").innerHTML = cdHaveIt() ? "<b>It's here, and you have it.</b> This copy of kosaksi.co is already up to date."
+      : "<b>It's here.</b> kosaksi.co is fetching the update and installs it by itself (never while a game is showing on your profile).";
     // check now instead of waiting for the usual 6-hour check; spread out so everyone doesn't ask at once
     const now = Date.now();
     if(!cdChecked) cdChecked = now + (30 + Math.random()*150)*1000;
@@ -3436,6 +3440,7 @@ function cdTick(){
     }
   }
 }
+function cdHaveIt(){ return !!(NEXT && U && U.state==="uptodate" && U.checked_at && U.checked_at >= NEXT.ts); }
 function showNext(n){
   NEXT = n; clearInterval(cdTimer);
   if(!n){ $("#cdBox").style.display="none"; return; }
