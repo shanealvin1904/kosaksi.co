@@ -566,6 +566,7 @@ a.btn{text-decoration:none;color:inherit}
 .banner{margin:-6px 0 20px;padding:12px 16px;border-radius:14px;background:rgba(250,166,26,.12);border:1px solid rgba(250,166,26,.35);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .modal{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;place-items:center;padding:30px}
 .modal.on{display:grid;animation:fade .25s}
+html:not(.native) .only-native{display:none!important}
 .sheet{position:relative;width:min(820px,100%);max-height:92vh;overflow:auto;background:#121219;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 40px 120px -20px #000}
 .card .exe{position:absolute;bottom:auto;top:10px;right:10px;font:700 9px Inter;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.6)}
 #pp{z-index:12}
@@ -1509,6 +1510,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Milestone moments</b><div class="hint">10, 50, 100 hours in a game, a new longest session, a play streak: kosaksi.co marks it in the app and, if you like, on your Discord card for a few minutes.</div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><select id="s_moments" aria-label="Milestone moments"><option value="card">App and Discord card</option><option value="app">In the app only</option><option value="off">Off</option></select>
           <select id="s_momentMin" aria-label="How long a milestone stays on your card"><option value="2">for 2 min</option><option value="5">for 5 min</option><option value="10">for 10 min</option><option value="15">for 15 min</option></select></div></div>
+        <div class="toggle only-native" style="margin-bottom:12px"><div><b style="font-size:14px">Keep running when I close the window</b><div class="hint">On: kosaksi.co stays in the background (the icon next to the clock) so your games still show. Off: closing the window quits it.</div></div><button class="switch" id="s_closeBg"></button></div>
         <div class="toggle"><div><b style="font-size:14px">Auto-detect games</b><div class="hint">Go live when a saved game's program starts, and stop when it closes.</div></div><button class="switch" id="s_auto"></button></div>
       </div>
       <div class="box">
@@ -1517,7 +1519,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
       </div>
       <div style="display:flex;gap:10px"><button class="btn primary" id="saveSettings">Save settings</button>
       <button class="btn danger" id="quitApp">Quit kosaksi.co</button></div>
-      <p class="hint" style="margin-top:10px">Closing this window keeps kosaksi.co running in the background so your games still show. Use Quit to stop it completely.</p>
+      <p class="hint" style="margin-top:10px">Quit stops kosaksi.co completely and takes your game off Discord.</p>
     </section>
   </main>
 
@@ -1719,6 +1721,11 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
 <div class="menu" id="menu"></div>
 <div class="modal" id="wn"><div class="sheet"><div class="uhero"><div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.4-.7z"/></svg></div><div><h2 id="wnTitle">What's new</h2><div class="uver" id="wnSub"></div></div></div>
   <div class="notes" id="wnNotes"></div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn primary" id="wnOk">Got it</button></div></div></div>
+<div class="modal" id="cc" style="z-index:400" role="dialog" aria-labelledby="ccTitle"><div class="sheet">
+  <h2 id="ccTitle">Keep kosaksi.co running?</h2>
+  <p class="hint" style="font-size:14px;margin:10px 0 0">Keep it running in the background (the icon next to the clock) and your games show on Discord by themselves whenever you play. Or have it quit completely each time you close this window.</p>
+  <p class="hint" style="margin:8px 0 0">We'll remember your answer. You can change it any time in Settings.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button class="btn danger" id="ccQuit">Quit kosaksi.co</button><button class="btn primary" id="ccBg">Keep running in the background</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="moment" id="moment" role="status" aria-live="polite"><div class="mp" id="momentPoster"></div><div><small id="momentTitle">MILESTONE</small><b id="momentText"></b><span id="momentSub"></span></div></div>
 
@@ -2736,9 +2743,9 @@ function renderLib(){
   const lib=all.map((g,i)=>[g,i]).filter(([g])=>libFilter==="all"||isCustom(g));
   $("#libGrid").innerHTML = all.length ? `<div class="grid">${lib.map(([g,i])=>cardHTML(g,i,true)).join("")}</div>` : `<div class="empty" style="padding:70px 30px"><div style="font-size:42px;margin-bottom:10px">🎮</div><b style="color:var(--text);font-size:16px">No games linked yet</b><br>Press <b>Add game</b> and choose the ${S.platform==="mac"?"game's .app":"program (.exe) you start your game with"}.</div>`;
   $$("#libGrid .card").forEach(c=>{
-    const g=all[+c.dataset.i];
+    const g=all[+c.dataset.i], cur=()=>(S.library||[]).find(x=>x.uid===g.uid)||g;   // the 3-second refresh swaps S.library without redrawing
     const d=document.createElement("button"); d.className="dots"; d.textContent="•••"; d.title="More"; d.setAttribute("aria-label","More options for "+g.name);
-    d.onclick=ev=>{ ev.stopPropagation(); openMenu(d,g); };
+    d.onclick=ev=>{ ev.stopPropagation(); openMenu(d,cur()); };
     c.appendChild(d);
     if(isCustom(g)){ const b=document.createElement("span"); b.className="cust"; b.textContent="✦"; b.title="You customized this game's "+[g.custom_image&&"poster",g.backdrop&&"backdrop"].filter(Boolean).join(" and "); c.appendChild(b); }
     const live = S.current && S.current.uid===g.uid, gl=document.createElement("button");
@@ -2746,10 +2753,10 @@ function renderLib(){
     gl.title = live ? "Take it off your Discord profile" : "Show it on Discord now, even if the game isn't open";
     gl.onclick=async ev=>{ ev.stopPropagation();
       try{ if(live){ await api("/api/stop",{}); toast("Taken off your profile."); }
-           else { await api("/api/start",{game:{style:"poster",timer:"elapsed",keep_timer:true,buttons:[],...g}}); toast("You're live on Discord with "+g.name+"."); } }
+           else { const fg=cur(); await api("/api/start",{game:{style:"poster",timer:"elapsed",keep_timer:true,buttons:[],...fg}}); toast("You're live on Discord with "+fg.name+"."); } }
       catch(e){ toast(e.message,true); } refresh(); };
     c.appendChild(gl);
-    c.onclick=()=>pick(g,true);
+    c.onclick=()=>pick(cur(),true);
   });
 }
 $("#libBar").onclick=e=>{ const c=e.target.closest(".chip"); if(c){ libFilter=c.dataset.f; renderLib(); } };
@@ -3268,7 +3275,7 @@ $("#wizCustom").onclick=e=>{ e.preventDefault(); $("#wiz").classList.remove("on"
 function momentsSettings(){ if(!S) return; $("#s_gameicons").classList.toggle("on", S.game_icons!==false); $("#s_moments").value=S.moments_mode||"card";
   $("#s_momentMin").value=String(S.moment_minutes||5); $("#s_momentMin").style.display=(S.moments_mode||"card")==="card"?"":"none"; }
 function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); momentsSettings(); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
-  $("#s_startup").classList.toggle("on",!!S.startup); $("#startupRow").style.display=S.platform==="linux"?"none":"";
+  $("#s_startup").classList.toggle("on",!!S.startup); $("#s_closeBg").classList.toggle("on",S.config?.close_action!=="quit"); $("#startupRow").style.display=S.platform==="linux"?"none":"";
   platformText(); }
 function platformText(){
   const mac=S.platform==="mac";
@@ -3281,6 +3288,15 @@ function platformText(){
 $("#s_auto").onclick=e=>e.currentTarget.classList.toggle("on");
 $("#s_startup").onclick=async e=>{const sw=e.currentTarget, on=!sw.classList.contains("on");   /* currentTarget is gone after an await */
   try{await api("/api/startup",{enabled:on});sw.classList.toggle("on",on);toast(on?"kosaksi.co will start automatically when you log in.":"It won't start automatically anymore.")}catch(err){toast(err.message,true)}};
+$("#s_closeBg").onclick=async e=>{const sw=e.currentTarget, on=!sw.classList.contains("on");
+  try{await api("/api/config",{close_action:on?"background":"quit"});sw.classList.toggle("on",on);S.config.close_action=on?"background":"quit";
+  toast(on?"Closing the window keeps kosaksi.co running in the background.":"Closing the window now quits kosaksi.co.")}catch(err){toast(err.message,true)}};
+// asked by the app window the first time it's closed (appwindow.py): keep running in the background, or quit
+window.kosaksiAskClose=function(){ $("#cc").classList.add("on"); $("#ccBg").focus(); return true; };
+$("#ccBg").onclick=async()=>{ $("#cc").classList.remove("on"); if(S.config) S.config.close_action="background";
+  try{ await api("/api/close_choice",{choice:"background"}); }catch(e){} };
+$("#ccQuit").onclick=async()=>{ try{ await api("/api/close_choice",{choice:"quit"}); }catch(e){}
+  document.body.innerHTML="<div style='display:grid;place-items:center;height:100vh;font-family:Inter;color:#888'>kosaksi.co has quit. You can close this window.</div>"; };
 $("#quitApp").onclick=async()=>{ await api("/api/quit",{}); document.body.innerHTML="<div style='display:grid;place-items:center;height:100vh;font-family:Inter;color:#888'>kosaksi.co has quit. You can close this window.</div>"; };
 $("#saveSettings").onclick=async()=>{ await api("/api/config",{client_id:$("#s_cid").value.trim(),rawg_key:$("#s_rawg").value.trim(),sgdb_key:$("#s_sgdb").value.trim(),auto_detect:$("#s_auto").classList.contains("on")}); toast("Settings saved."); refresh(); };
 
@@ -3426,10 +3442,14 @@ function cdTick(){
   const tick = $("#soonTick");
   if(tick && $("#soonStrip").style.display!=="none"){
     tick.classList.remove("out");
-    tick.innerHTML = left ? `<em>Next update in ${cdText(left)}</em> <small>${esc(NEXT.title)}</small>` : `<em>The update is arriving now</em> <small>kosaksi.co updates itself in a few minutes</small>`;
+    tick.innerHTML = left ? `<em>Next update in ${cdText(left)}</em> <small>${esc(NEXT.title)}</small>`
+      : cdHaveIt() ? `<em>You have the latest update</em> <small>${esc(NEXT.title)} is installed</small>`
+      : `<em>The update is arriving now</em> <small>kosaksi.co updates itself in a few minutes</small>`;
   }
   if(!left){
-    $("#cdWhen").innerHTML = "<b>It's here.</b> kosaksi.co is fetching the update and installs it by itself (never while a game is showing on your profile).";
+    // a check made after the launch said this copy is already current: it has the update, so don't say it's fetching one
+    $("#cdWhen").innerHTML = cdHaveIt() ? "<b>It's here, and you have it.</b> This copy of kosaksi.co is already up to date."
+      : "<b>It's here.</b> kosaksi.co is fetching the update and installs it by itself (never while a game is showing on your profile).";
     // check now instead of waiting for the usual 6-hour check; spread out so everyone doesn't ask at once
     const now = Date.now();
     if(!cdChecked) cdChecked = now + (30 + Math.random()*150)*1000;
@@ -3439,6 +3459,7 @@ function cdTick(){
     }
   }
 }
+function cdHaveIt(){ return !!(NEXT && U && U.state==="uptodate" && U.checked_at && U.checked_at >= NEXT.ts); }
 function showNext(n){
   NEXT = n; clearInterval(cdTimer);
   if(!n){ $("#cdBox").style.display="none"; return; }

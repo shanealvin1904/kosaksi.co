@@ -9,6 +9,12 @@ Write them for your users: short lines, what they can do now.
   Games it doesn't know keep kosaksi.co's icon. You can switch this off in Settings.
 - **Switches that stuck.** "Show on my Discord profile" (Character DNA), the main character's card badge and
   "Start with Windows / at login" saved your choice but didn't move. They flip properly now.
+- **The card goes when the game does.** A game you started with Go live now leaves your Discord profile when you
+  close it.
+- **Closing the window asks first.** The first time, kosaksi.co asks whether to keep running in the background or
+  quit, and remembers. You can change it in Settings.
+- **Smaller fixes.** Hide from Discord no longer stays on for your next game, Library cards open your latest changes,
+  Trending keeps games when Steam is busy, and the countdown no longer says "fetching the update" once you have it.
 
 ## 1.10.0
 - **A clickable card.** Friends can click your poster or the lines under the game's name. Pick where it goes for each

@@ -1,8 +1,9 @@
 """kosaksi.co's own app window: a real native window (Apple's web view on a Mac, Microsoft Edge WebView2 on
 Windows), not a browser tab. No tabs, no address bar, its own Dock / taskbar icon.
 
-Closing the window only hides it: kosaksi.co keeps your game on Discord in the background, like Discord itself.
-Bring it back from the tray / menu-bar icon, the Dock, or by opening kosaksi.co again. Quit really quits.
+Closing the window: the first time, kosaksi.co asks whether to keep running in the background (your games
+still show, like Discord itself) or to quit, and remembers the answer (Settings can change it). In the background,
+bring it back from the tray / menu-bar icon, the Dock, or by opening kosaksi.co again. Quit really quits.
 
 Optional: if the window can't be made (missing library, no WebView2), app.py falls back to the old way.
 """
@@ -25,9 +26,11 @@ def available():
 
 
 class AppWindow:
-    def __init__(self, url, storage_dir=None):
+    def __init__(self, url, storage_dir=None, close_choice=None, on_quit=None):
         self.url = url
         self.storage_dir = storage_dir
+        self.close_choice = close_choice      # () -> "background", "quit" or None (not asked yet)
+        self.on_quit = on_quit                # quits kosaksi.co for real (stops the card first)
         self.window = None
         self.quitting = False
         self.shown = threading.Event()        # set once the window exists and has loaded
@@ -47,6 +50,16 @@ class AppWindow:
             print("couldn't show the window:", e, file=sys.stderr)
             return False
 
+    def hide(self):
+        w = self.window
+        if not w:
+            return False
+        try:
+            w.hide()
+            return True
+        except Exception:
+            return False
+
     def quit(self):
         """Close for real (used by Quit)."""
         self.quitting = True
@@ -61,12 +74,33 @@ class AppWindow:
     def _closing(self):
         if self.quitting:
             return True
+        try:
+            choice = self.close_choice() if self.close_choice else "background"
+        except Exception:
+            choice = "background"
+        if choice == "quit" and self.on_quit:
+            self.quitting = True
+            self.hide()
+            threading.Thread(target=self.on_quit, daemon=True).start()     # stops the card, then exits
+            return False
+        if choice is None:
+            # not asked yet: the page asks (keep running or quit). If it can't, hide as before.
+            threading.Thread(target=self._ask, daemon=True).start()
+            return False
         # the close button hides the window; kosaksi.co keeps running so your game stays on Discord
         try:
             self.window.hide()
         except Exception:
             return True
         return False
+
+    def _ask(self):
+        try:
+            if self.window.evaluate_js("window.kosaksiAskClose ? kosaksiAskClose() : false") is True:
+                return
+        except Exception:
+            pass
+        self.hide()
 
     def _bring_to_front(self):
         try:

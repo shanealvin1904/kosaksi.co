@@ -573,6 +573,10 @@ with sync_playwright() as pw:
     pg.locator("#libGrid .card").first.click()
     pg.wait_for_timeout(500)
     check("clicking a game opens Customize", pg.is_visible("#p-customize"))
+    # the live controls above changed this game's saved status and party; the library cards weren't redrawn,
+    # so a card must open the latest copy, or Customize (and Save) would bring back the old party size
+    check("a game opens with its latest live changes, not an old copy",
+          pg.evaluate("() => [sel.status||'', +sel.party_max||0]") == ["", 0], pg.evaluate("() => [sel.status, sel.party_max]"))
     pg.click("#statusChips .chip >> text=Story Mode")
     check("preview updates instantly", wait(lambda: pg.inner_text("#pvState") == "Story Mode", 3), pg.inner_text("#pvState"))
     _t0 = time.time()
@@ -867,13 +871,25 @@ with sync_playwright() as pw:
             pg.locator("#soonBox").screenshot(path=os.path.join(shots, "12b-coming-soon.png"))
         _next = (app.updater.clean_roadmap(T.read_json(os.path.join(T.ROOT, "web", "roadmap.json"))) or {}).get("next")
         _counting = bool(_next and _next["ts"] > time.time())
+        _just_out = bool(_next and not _counting and _next["ts"] > time.time() - 6 * 3600 + 60)   # "it's here" for 6 hours
         if _counting:      # a launch is set in the built-in list: its countdown shows, with its title
             check("the countdown to the next launch shows", pg.is_visible("#cdBox") and _next["title"] in pg.inner_text("#cdBox"))
+        elif _just_out:
+            check("a launch from the last few hours still shows that it's here", pg.is_visible("#cdBox") and "It's here" in pg.inner_text("#cdBox"))
         else:
             check("no countdown until the next launch is set", not pg.is_visible("#cdBox"))
         check("each planned feature has its own moving preview",
               all(pg.locator("#soonList " + c).count() == 1 for c in (".pv-stats", ".pv-rot", ".pv-share")))
         check("no emojis anywhere in Coming soon", not __import__("re").search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", pg.inner_text("#soonBox") + pg.inner_text("#soonStrip")))
+        # after the launch: a copy that a later check found up to date says it has the update, not that it's fetching one
+        _have = pg.evaluate("""() => { const keepN = NEXT, keepU = U, now = Math.floor(Date.now()/1000);
+            showNext({ts: now - 60, title: "Test launch", items: []});
+            U = {...keepU, state: "uptodate", checked_at: now}; cdTick(); const a = $("#cdWhen").innerText;
+            U = {...keepU, state: "uptodate", checked_at: now - 3600}; cdTick(); const b = $("#cdWhen").innerText;
+            U = keepU; showNext(keepN); if(!keepN) clearInterval(cdTimer);
+            return [a, b]; }""")
+        check("after a launch an up-to-date copy says it already has the update", "you have it" in _have[0] and "fetching" not in _have[0], _have)
+        check("after a launch a copy not yet checked says the update is on its way", "fetching" in _have[1], _have)
         pg.click("[data-page=library]")
         check("My Games tells you features are coming", pg.is_visible("#soonStrip") and "coming soon" in pg.inner_text("#soonStrip").lower()
               and (("Next update in" in pg.inner_text("#soonStrip")) == _counting), pg.inner_text("#soonStrip"))
@@ -1079,6 +1095,17 @@ with sync_playwright() as pw:
     check("settings shows the account", pg.inner_text("#sName") == "Friend")
     if shots:
         pg.screenshot(path=os.path.join(shots, "5-settings.png"))
+    # the Settings switch must move when clicked (it used e.currentTarget after an await, which is null by then)
+    m.cfg["close_action"] = "background"
+    pg.evaluate("S.config.close_action='background'; fillSettings()")
+    check("the 'keep running' switch starts on", "on" in (pg.get_attribute("#s_closeBg", "class") or "").split())
+    pg.evaluate("document.querySelector('#s_closeBg').click()")
+    check("clicking it saves 'quit' and the switch goes off",
+          wait(lambda: m.cfg.get("close_action") == "quit" and "on" not in (pg.get_attribute("#s_closeBg", "class") or "").split(), 4),
+          (m.cfg.get("close_action"), pg.get_attribute("#s_closeBg", "class")))
+    pg.evaluate("document.querySelector('#s_closeBg').click()")
+    check("and clicking again goes back on", wait(lambda: m.cfg.get("close_action") == "background"
+          and "on" in (pg.get_attribute("#s_closeBg", "class") or "").split(), 4))
     revoked_before = len(login.revoked)
     pg.click("#sLogout")
     pg.wait_for_timeout(800)
@@ -1107,9 +1134,21 @@ with sync_playwright() as pw:
     reload_blocked = pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {key:'r', metaKey:true, bubbles:true, cancelable:true});
         window.dispatchEvent(e); return e.defaultPrevented; }""")
     check("Cmd/Ctrl+R doesn't reload the app", reload_blocked)
+    # closing the window the first time asks: keep running in the background, or quit
+    check("the app window has the 'keep running when I close' switch",
+          pg.evaluate("getComputedStyle(document.querySelector('#s_closeBg').closest('.toggle')).display") != "none")
+    m.cfg.pop("close_action", None)
+    with mock.patch.object(app, "APP_WINDOW", mock.Mock()) as win:
+        check("closing asks first", pg.evaluate("kosaksiAskClose()") is True and pg.is_visible("#cc")
+              and "background" in pg.inner_text("#cc") and pg.is_visible("#ccQuit"))
+        pg.click("#ccBg")
+        check("keep running: remembered and the window hides",
+              wait(lambda: m.cfg.get("close_action") == "background" and win.hide.called) and not pg.is_visible("#cc"))
     pg.goto(URL)
     pg.wait_for_timeout(400)
     check("in a normal browser tab it stays a web page", not pg.evaluate("document.documentElement.classList.contains('native')"))
+    check("a browser tab has no 'keep running when I close' switch",
+          pg.evaluate("getComputedStyle(document.querySelector('#s_closeBg').closest('.toggle')).display") == "none")
 
     check("no errors in the page", not errors, errors)
     b.close()
