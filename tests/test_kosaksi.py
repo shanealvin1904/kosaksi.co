@@ -221,6 +221,7 @@ class Base(unittest.TestCase):
         with mock.patch.object(threading.Thread, "start", lambda *a, **k: None):
             app.PresenceManager.__init__(self.m)
         self.m.cfg["client_id"] = APP_ID
+        self.m._start_copy = lambda url: None          # no background copies to ImgBB (TestPostersDiscordCanShow covers them)
 
     def game(self, **kw):
         g = {"uid": "exe:gta6.exe", "name": "Grand Theft Auto VI", "exe": "GTA6.exe", "client_id": GAME_ID,
@@ -4101,3 +4102,56 @@ class TestGameIconsOnTheCard(Base):
         self.assertIsNone(self.m.game_icon(self.m.game))                # remembered: not tried again
         self.m._push()
         self.assertEqual(self.handshakes()[-1], APP_ID)
+
+
+class TestPostersDiscordCanShow(Base):
+    """Discord shows a "?" (on the card and beside your name) when it can't load a picture."""
+
+    def setUp(self):
+        super().setUp()
+        self.uploads = []
+        self.started = []
+        self.m._start_copy = self.started.append              # copies run when the test says, not in the background
+
+    def run_copies(self):
+        for u in self.started:
+            self.m._copy_for_discord(u)
+        self.started.clear()
+
+    def test_a_wikipedia_poster_is_copied_to_imgbb_and_used_from_then_on(self):
+        wiki = "https://upload.wikimedia.org/wikipedia/en/4/46/Grand_Theft_Auto_VI.png"
+        with mock.patch.object(app, "fetch_image", return_value=(b"\x89PNG...", "image/png")), \
+                mock.patch.object(games_db, "upload_image", lambda d: self.uploads.append(d) or "https://i.ibb.co/x/gta6.png"):
+            self.m.start(self.game(poster=wiki))
+            self.assertEqual(self.discord.activity["assets"]["large_image"], wiki)        # straight away: as it is
+            self.run_copies()
+        self.assertEqual(self.discord.activity["assets"]["large_image"], "https://i.ibb.co/x/gta6.png")
+        self.assertEqual(self.m.cfg["moved_links"][wiki], "https://i.ibb.co/x/gta6.png")
+        self.m._push()
+        self.assertEqual(self.started, [])                                                # copied once only
+        self.assertEqual(len(self.uploads), 1)
+
+    def test_steam_and_imgbb_pictures_are_left_alone(self):
+        for u in ("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/271590/library_600x900.jpg",
+                  "https://i.ibb.co/abc/p.png"):
+            self.m.start(self.game(poster=u, custom_image=""))
+            self.assertEqual(self.discord.activity["assets"]["large_image"], u)
+        self.assertEqual(self.started, [])
+
+    def test_if_this_computer_cant_read_it_imgbb_fetches_it(self):
+        wiki = "https://upload.wikimedia.org/x.png"
+        with mock.patch.object(app, "fetch_image", side_effect=OSError("blocked")), \
+                mock.patch.object(games_db, "rehost", lambda u: "https://i.ibb.co/r/x.png"):
+            self.m.start(self.game(poster=wiki))
+            self.run_copies()
+        self.assertEqual(self.discord.activity["assets"]["large_image"], "https://i.ibb.co/r/x.png")
+
+    def test_a_failed_copy_keeps_the_poster_and_waits_an_hour(self):
+        wiki = "https://upload.wikimedia.org/y.png"
+        with mock.patch.object(app, "fetch_image", side_effect=OSError("offline")), \
+                mock.patch.object(games_db, "rehost", side_effect=ValueError("ImgBB is busy")):
+            self.m.start(self.game(poster=wiki))
+            self.run_copies()
+            self.assertEqual(self.discord.activity["assets"]["large_image"], wiki)
+            self.m._push()
+            self.assertEqual(self.started, [])                                            # not hammered

@@ -85,6 +85,7 @@ for p in patches:
 with mock.patch.object(threading.Thread, "start", lambda *a, **k: None):
     app.manager = app.PresenceManager()
 m = app.manager
+m._start_copy = lambda url: None      # no background copies to ImgBB here (unit tests cover them; fake uploads are catbox links)
 m.cfg["moments_mode"] = "off"      # milestone moments are checked in 4d; elsewhere they'd pop up mid-click
 server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
 URL = "http://127.0.0.1:%d" % server.server_address[1]

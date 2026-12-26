@@ -1040,9 +1040,42 @@ class PresenceManager:
                 busy.discard(cid)
         threading.Thread(target=work, daemon=True).start()
 
+    def card_image(self, url):
+        """The link Discord gets for a picture: a poster from a site Discord may not load (it shows a "?") is
+        copied to ImgBB once, in the background, and the copy is used from then on."""
+        if not url or not str(url).startswith("https://") or games_db.discord_safe(url):
+            return url
+        moved = (self.cfg.get("moved_links") or {}).get(url)
+        if moved:
+            return moved
+        tried = self.__dict__.setdefault("_rehost_tried", {})
+        if time.time() - tried.get(url, 0) > 3600:           # a failed copy is tried again an hour later
+            tried[url] = time.time()
+            self._start_copy(url)
+        return url
+
+    def _start_copy(self, url):
+        threading.Thread(target=self._copy_for_discord, args=(url,), daemon=True).start()
+
+    def _copy_for_discord(self, url):
+        try:
+            try:
+                data, _ = fetch_image(url)                    # this computer can usually read it...
+                new = games_db.upload_image(data)
+            except (OSError, ValueError):
+                new = games_db.rehost(url)                    # ...otherwise ImgBB fetches it itself
+        except (OSError, ValueError) as e:
+            print("Couldn't copy", url, "for Discord:", e)
+            return
+        with self.lock:
+            self.cfg.setdefault("moved_links", {})[url] = new
+            save_config(self.cfg)
+            if self.game:
+                self._push()                                  # the card (and the icon by your name) shows it now
+
     def build_activity(self, g):
         frames = [f for f in self._frames(g) if f]
-        image = frames[self.frame_index % len(frames)] if frames else None
+        image = self.card_image(frames[self.frame_index % len(frames)] if frames else None)
         act = {
             "type": 0,                       # "Playing"
             "name": _clip(g.get("name")),    # newer Discord clients may honour this; the app name is the fallback
@@ -1066,7 +1099,7 @@ class PresenceManager:
             assets["large_text"] = _clip(g.get("large_text") or g.get("name"))
         badge = self.main_badge(g) or self.dna_badge()
         if g.get("small_image"):
-            assets["small_image"] = g["small_image"]
+            assets["small_image"] = self.card_image(g["small_image"])
             assets["small_text"] = _clip(g.get("small_text") or "PC")
         elif badge:                      # your main (or Character DNA) in the corner of the poster                      # Character DNA in the corner of the poster, if switched on
             assets["small_image"], assets["small_text"] = badge["image"], _clip(badge["text"])
