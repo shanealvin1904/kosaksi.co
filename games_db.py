@@ -1030,6 +1030,17 @@ IMGBB_URL = "https://api.imgbb.com/1/upload"
 NOT_FOR_DISCORD = ("catbox.moe", "githubusercontent.com", "github.com")
 
 
+# Hosts whose pictures Discord is known to show on a card (and in the little icon beside your name). A poster
+# from anywhere else (Wikipedia, RAWG, SteamGridDB, any site) is copied to ImgBB once and that copy is used:
+# when Discord can't load a picture it shows a "?" instead.
+SAFE_FOR_DISCORD = ("steamstatic.com", "akamaihd.net", "ibb.co", "discordapp.com", "discordapp.net")
+
+
+def discord_safe(url):
+    host = urllib.parse.urlsplit(str(url or "")).hostname or ""
+    return any(host == h or host.endswith("." + h) for h in SAFE_FOR_DISCORD)
+
+
 def discord_cant_show(url):
     """True for a link on a host whose images Discord won't load."""
     host = urllib.parse.urlsplit(str(url or "")).hostname or ""

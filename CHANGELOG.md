@@ -7,6 +7,9 @@ Write them for your users: short lines, what they can do now.
 - **Your game's logo next to your name.** Beside your name in Discord's member list and in chats, Discord used to
   show a "?" or kosaksi.co's icon. Now it shows the logo of the game you're playing, for every game Discord knows.
   Games it doesn't know keep kosaksi.co's icon. You can switch this off in Settings.
+- **No more "?" from posters Discord couldn't load.** A poster from a site Discord won't fetch (Wikipedia, for
+  one, where many covers come from) is copied to ImgBB once, and that copy goes on your card, so the poster and
+  the icon beside your name show up.
 - **Switches that stuck.** "Show on my Discord profile" (Character DNA), the main character's card badge and
   "Start with Windows / at login" saved your choice but didn't move. They flip properly now.
 
