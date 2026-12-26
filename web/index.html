@@ -528,6 +528,8 @@ label.f input:focus,label.f select:focus{border-color:color-mix(in srgb,var(--ac
 .dc-btn{margin-top:12px;background:#4e5058;border-radius:8px;padding:10px;text-align:center;font-weight:600;font-size:14px;color:#fff}
 .dc-member{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#2b2d31}
 .dc-member .av{width:32px;height:32px;border-radius:50%;background:#5865f2 center/cover;flex:none}
+.dc-member .mic{width:20px;height:20px;border-radius:5px;margin-left:auto;flex:none;object-fit:cover;background:#1e1f22}
+.dc-member .mic.q{display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#b5bac1}
 .dc-member b{font-size:14px;display:block}
 .dc-member small{font-size:12px;color:#b5bac1}
 .actions{display:flex;gap:10px}.actions .btn{flex:1}
@@ -1504,6 +1506,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
         <div class="toggle" id="startupRow" style="margin-bottom:12px"><div><b style="font-size:14px" id="startupTitle">Start with Windows</b><div class="hint">Runs quietly in the background, so your games show up even if you never open this window.</div></div><button class="switch" id="s_startup"></button></div>
         <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Pause when I'm away</b><div class="hint">A game you started by hand leaves your profile after this long without keyboard or mouse, and comes back when you do. Games found by auto-detect keep showing (controllers don't count as activity).</div></div>
           <select id="s_away" aria-label="Pause when I'm away"><option value="0">Never</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
+        <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">The game's logo next to my name</b><div class="hint">Discord shows the icon of the app that sends your card beside your name. kosaksi.co sends it through the game's own Discord app when Discord knows the game, so its logo shows there. This isn't an official Discord feature; switch it off if anything looks wrong.</div></div><button class="switch" id="s_gameicons" type="button"></button></div>
         <div class="toggle" style="margin-bottom:12px"><div><b style="font-size:14px">Milestone moments</b><div class="hint">10, 50, 100 hours in a game, a new longest session, a play streak: kosaksi.co marks it in the app and, if you like, on your Discord card for a few minutes.</div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><select id="s_moments" aria-label="Milestone moments"><option value="card">App and Discord card</option><option value="app">In the app only</option><option value="off">Off</option></select>
           <select id="s_momentMin" aria-label="How long a milestone stays on your card"><option value="2">for 2 min</option><option value="5">for 5 min</option><option value="10">for 10 min</option><option value="15">for 15 min</option></select></div></div>
@@ -1543,7 +1546,7 @@ html.sg .welcome .lhero span{background:none;color:#fff;-webkit-background-clip:
       </div>
     </div>
     <h4>In the member list</h4>
-    <div class="dc-member"><div class="av" id="pvMemAv"></div><div><b id="pvMemName">You</b><small id="pvMemTxt">Playing …</small></div></div>
+    <div class="dc-member"><div class="av" id="pvMemAv"></div><div><b id="pvMemName">You</b><small id="pvMemTxt">Playing …</small></div><img class="mic" id="pvMemIcon" alt="" style="display:none"><span class="mic q" id="pvMemQ" title="Discord shows kosaksi.co's icon here: this game isn't in Discord's game list" style="display:none">?</span></div>
     <div class="actions">
       <button class="btn primary" id="goLive">Go live</button>
       <button class="btn danger" id="stopLive">Stop</button>
@@ -2271,6 +2274,7 @@ function preview(){
   const lk = g ? linkOf(g) : "";
   ["#pvImg","#pvDetails","#pvState"].forEach(id=>{ $(id).classList.toggle("lnk",!!lk); $(id).title = lk ? "Friends who click this open "+lk : ""; });
   $("#pvMemTxt").innerHTML = g ? "Playing <b style='display:inline'>"+esc(g.name)+"</b>" : "Not playing";
+  memIcon(g);
   const rot = g && (g.style||"poster")==="poster" && ["session","hour"].includes(g.rotate) && (g.rotation||[]).length>=2 ? g.rotation : null;
   let frames = g ? (rot ? [rot[(g.rotate==="hour" ? Math.floor(Date.now()/3600000) : (g.rot_i||0)) % rot.length]]
     : g.style==="artwork" ? [g.artwork||g.poster] : g.style==="slideshow" ? [g.custom_image||g.poster,...(g.screenshots||[])] : [g.custom_image||g.poster||g.artwork]) : [];
@@ -2367,6 +2371,21 @@ function momentShow(m){
   M_T=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>{ M_T=null; if(M_Q.length) momentShow(M_Q.shift()); },500); },6500);
 }
 $("#moment").onclick=()=>{ clearTimeout(M_T); $("#moment").classList.remove("on"); M_T=null; if(M_Q.length) setTimeout(()=>momentShow(M_Q.shift()),400); };
+/* the game's logo beside your name: from Discord's own list of games */
+const GI={};
+function memIcon(g){
+  const img=$("#pvMemIcon"), q=$("#pvMemQ");
+  if(!g || !S || S.game_icons===false){ img.style.display="none"; q.style.display="none"; return; }
+  const live = S.current && S.current.uid===g.uid, key=[g.name,g.exe||"",g.client_id||""].join("|");
+  let icon = live ? S.game_icon : GI[key];
+  if(!live && !(key in GI)){ GI[key]=null; api("/api/game_icon?"+new URLSearchParams({name:g.name||"",exe:g.exe||"",client_id:g.client_id||""}))
+    .then(j=>{ GI[key]=j.icon; memIcon(sel||S.current); }).catch(()=>{}); }
+  if(icon){ const u=imgVia(icon.icon); if(img.getAttribute("src")!==u) img.src=u; img.title=icon.name+" (shown beside your name)"; img.style.display=""; q.style.display="none"; }
+  else { img.style.display="none"; q.style.display=""; }
+}
+$("#s_gameicons").onclick=async e=>{ const sw=e.currentTarget, on=!sw.classList.contains("on");   /* currentTarget is gone after an await */
+  try{ await api("/api/config",{game_icons:on}); sw.classList.toggle("on",on); for(const k in GI) delete GI[k]; await refresh(); preview();
+    toast(on?"Your games' own logos show beside your name when Discord knows the game.":"kosaksi.co's icon shows beside your name again."); }catch(err){ toast(err.message,true); } };
 $("#s_moments").onchange=async()=>{ await api("/api/config",{moments_mode:$("#s_moments").value});
   $("#s_momentMin").style.display = $("#s_moments").value==="card" ? "" : "none";
   toast({card:"Milestones show here and on your Discord card.",app:"Milestones show here only.",off:"No more milestone moments."}[$("#s_moments").value]); refresh(); };
@@ -2420,8 +2439,8 @@ $("#mpQ").oninput=mpRender;
 $("#mpClear").onclick=()=>mainSet("");
 $("#mpClose").onclick=()=>$("#mp").classList.remove("on");
 $("#mp").onclick=e=>{ if(e.target.id==="mp") $("#mp").classList.remove("on"); };
-$("#mpBadge").onclick=async e=>{ const on=!e.currentTarget.classList.contains("on");
-  try{ await api("/api/main",{id:S.main?S.main.id:"",badge:on}); e.currentTarget.classList.toggle("on",on); await refresh(); preview();
+$("#mpBadge").onclick=async e=>{ const sw=e.currentTarget, on=!sw.classList.contains("on");   /* currentTarget is gone after an await */
+  try{ await api("/api/main",{id:S.main?S.main.id:"",badge:on}); sw.classList.toggle("on",on); await refresh(); preview();
     toast(on?"Your main shows on your Discord card.":"Your main is off your Discord card."); }catch(err){ toast(err.message,true); } };
 $("#mainChip").onclick=()=>mainOpen(null,"");
 $("#dnaMain").onclick=()=>{ if(DNA&&DNA.character){ MP={uid:null,game:"",sug:[],cur:""}; mainSet(DNA.character.id); } };
@@ -3253,7 +3272,7 @@ $("#wizCustom").onclick=e=>{ e.preventDefault(); $("#wiz").classList.remove("on"
   openCustom({name:$("#wizName").value.trim(), exe:W.exe, path:W.path}); };
 
 /* ---------- settings ---------- */
-function momentsSettings(){ if(!S) return; $("#s_moments").value=S.moments_mode||"card";
+function momentsSettings(){ if(!S) return; $("#s_gameicons").classList.toggle("on", S.game_icons!==false); $("#s_moments").value=S.moments_mode||"card";
   $("#s_momentMin").value=String(S.moment_minutes||5); $("#s_momentMin").style.display=(S.moments_mode||"card")==="card"?"":"none"; }
 function fillSettings(){ $("#s_away").value=String(S.away_minutes||0); momentsSettings(); $("#s_cid").value=S.config?.client_id||""; $("#s_rawg").value=S.config?.rawg_key||""; $("#s_sgdb").value=S.config?.sgdb_key||""; $("#s_auto").classList.toggle("on",!!S.config?.auto_detect);
   $("#s_startup").classList.toggle("on",!!S.startup); $("#s_closeBg").classList.toggle("on",S.config?.close_action!=="quit"); $("#startupRow").style.display=S.platform==="linux"?"none":"";
@@ -3267,10 +3286,10 @@ function platformText(){
   $("#c_exe").placeholder = mac ? "GTA6 (the program name)" : "GTA6.exe";
 }
 $("#s_auto").onclick=e=>e.currentTarget.classList.toggle("on");
-$("#s_startup").onclick=async e=>{const on=!e.currentTarget.classList.contains("on");
-  try{await api("/api/startup",{enabled:on});e.currentTarget.classList.toggle("on",on);toast(on?"kosaksi.co will start automatically when you log in.":"It won't start automatically anymore.")}catch(err){toast(err.message,true)}};
-$("#s_closeBg").onclick=async e=>{const on=!e.currentTarget.classList.contains("on");
-  try{await api("/api/config",{close_action:on?"background":"quit"});e.currentTarget.classList.toggle("on",on);S.config.close_action=on?"background":"quit";
+$("#s_startup").onclick=async e=>{const sw=e.currentTarget, on=!sw.classList.contains("on");   /* currentTarget is gone after an await */
+  try{await api("/api/startup",{enabled:on});sw.classList.toggle("on",on);toast(on?"kosaksi.co will start automatically when you log in.":"It won't start automatically anymore.")}catch(err){toast(err.message,true)}};
+$("#s_closeBg").onclick=async e=>{const sw=e.currentTarget, on=!sw.classList.contains("on");
+  try{await api("/api/config",{close_action:on?"background":"quit"});sw.classList.toggle("on",on);S.config.close_action=on?"background":"quit";
   toast(on?"Closing the window keeps kosaksi.co running in the background.":"Closing the window now quits kosaksi.co.")}catch(err){toast(err.message,true)}};
 // asked by the app window the first time it's closed (appwindow.py): keep running in the background, or quit
 window.kosaksiAskClose=function(){ $("#cc").classList.add("on"); $("#ccBg").focus(); return true; };
@@ -3648,8 +3667,8 @@ async function loadStats(){
     $$("#stGames .bar span").forEach(b=>b.style.width = b.dataset.w+"%");
   }));
 }
-$("#s_dnabadge").onclick=async e=>{ const on=!e.currentTarget.classList.contains("on");
-  try{ await api("/api/config",{dna_badge:on}); e.currentTarget.classList.toggle("on",on);
+$("#s_dnabadge").onclick=async e=>{ const sw=e.currentTarget, on=!sw.classList.contains("on");   /* currentTarget is gone after an await */
+  try{ await api("/api/config",{dna_badge:on}); sw.classList.toggle("on",on);
     toast(on?"Your Character DNA now shows on your Discord profile.":"Character DNA is no longer on your profile."); refresh(); }catch(err){ toast(err.message,true) } };
 
 const PART_NAMES = {"morning":"Morning","afternoon":"Afternoon","evening":"Evening","late night":"Late night"};
