@@ -99,6 +99,19 @@ WIKI = [
 ]
 
 
+# Discord's public list of the games it knows (a few entries in its real shape)
+DETECTABLE = [
+    {"id": "1000000000000000101", "name": "Grand Theft Auto V", "icon": "a" * 32, "aliases": ["GTA V", "GTA 5"],
+     "executables": [{"is_launcher": False, "name": "gta5.exe", "os": "win32"}, {"is_launcher": True, "name": "playgtav.exe", "os": "win32"}]},
+    {"id": "1000000000000000102", "name": "Hades", "icon": "b" * 32, "aliases": [],
+     "executables": [{"is_launcher": False, "name": "x64/hades.exe", "os": "win32"}, {"is_launcher": False, "name": "hades.app", "os": "darwin"}]},
+    {"id": "1000000000000000103", "name": "Some Game", "icon": "c" * 32, "executables": [{"name": "launcher.exe", "os": "win32"}]},
+    {"id": "1000000000000000104", "name": "Twin A", "icon": "d" * 32, "executables": [{"name": "twin.exe", "os": "win32"}]},
+    {"id": "1000000000000000105", "name": "Twin B", "icon": "e" * 32, "executables": [{"name": "twin.exe", "os": "win32"}]},
+    {"id": "1000000000000000106", "name": "No Icon", "icon": None, "executables": [{"name": "noicon.exe", "os": "win32"}]},
+]
+
+
 def fake_get_json(url, timeout=10, headers=None):
     if url.startswith("https://api.klipy.com/api/v1/klipykey/gifs/search?"):
         return TestMovingPosters.KLIPY
@@ -107,6 +120,8 @@ def fake_get_json(url, timeout=10, headers=None):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["gsrsearch"][0].lower()
         hits = [p for p in WIKI if any(w in p["title"].lower() for w in q.replace(" video game", "").split())]
         return {"query": {"pages": hits}} if hits else {"batchcomplete": True}
+    if url == "https://discord.com/api/v10/applications/detectable":
+        return DETECTABLE
     if "ISteamUserStats/GetNumberOfCurrentPlayers" in url:
         return {"response": {"player_count": 412318, "result": 1}}
     if "ISteamChartsService/GetMostPlayedGames" in url:
@@ -1497,10 +1512,13 @@ class TestGameCatalog(unittest.TestCase):
             self.assertIn(first, norm(STEAM_NAMES[app]), "%s is %s on Steam" % (name, STEAM_NAMES[app]))
 
     def _sessions(self, items):
-        now = time.time()
+        # one session a day, ending at noon from yesterday back: never across midnight, whatever time the tests run
+        t = time.localtime()
+        noon_yesterday = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 12, 0, 0, 0, 0, -1)) - 86400
         out = []
         for i, (name, genres, secs) in enumerate(items):
-            out.append({"uid": "x:" + name, "name": name, "genres": genres, "start": now - 86400 * i - 3600 * 3, "secs": secs})
+            out.append({"uid": "x:" + name, "name": name, "genres": genres,
+                        "start": noon_yesterday - 86400 * i - min(secs, 3 * 3600), "secs": secs})
         return out
 
     def test_a_gta_vi_player_gets_gta_v_and_games_like_it(self):
@@ -3997,3 +4015,89 @@ class TestPillowUse(unittest.TestCase):
                 if f.endswith(".py"):
                     with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
                         self.assertNotIn("ImageMath", fh.read(), f)
+
+
+# ----------------------------------------------------------------- the game's logo next to your name
+import game_icons                            # noqa: E402
+
+GTA5_APP, HADES_APP = "1000000000000000101", "1000000000000000102"
+
+
+class TestGameIconsList(unittest.TestCase):
+    def setUp(self):
+        self.idx = game_icons.build_index(DETECTABLE)
+
+    def test_found_by_program_alias_or_name(self):
+        gi = game_icons.GameIcons(os.path.join(tempfile.mkdtemp(), "g.json"))
+        gi.index = self.idx
+        self.assertEqual(gi.find({"name": "whatever", "exe": "GTA5.exe"})["id"], GTA5_APP)
+        self.assertEqual(gi.find({"name": "x", "path": "C:/Games/Hades/x64/Hades.exe"})["id"], HADES_APP)
+        self.assertEqual(gi.find({"name": "x", "exe": "Hades.app"})["id"], HADES_APP)
+        self.assertEqual(gi.find({"name": "GTA 5"})["id"], GTA5_APP)
+        self.assertEqual(gi.find({"name": "Grand Theft Auto V™"})["icon"],
+                         "https://cdn.discordapp.com/app-icons/%s/%s.png?size=64" % (GTA5_APP, "a" * 32))
+        self.assertIsNone(gi.find({"name": "Grand Theft Auto VI", "exe": "GTA6.exe"}))
+
+    def test_never_a_wrong_or_broken_icon(self):
+        self.assertNotIn("launcher.exe", self.idx["exes"])          # too common to tell the game
+        self.assertNotIn("playgtav.exe", self.idx["exes"])          # a launcher, not the game
+        self.assertNotIn("twin.exe", self.idx["exes"])              # two games share it: neither
+        self.assertNotIn("1000000000000000106", self.idx["apps"])   # no icon: it would be a "?" again
+        self.assertEqual(game_icons.build_index("nonsense"), {"apps": {}, "names": {}, "exes": {}})
+
+    def test_fetched_once_a_week_and_kept_offline(self):
+        path = os.path.join(tempfile.mkdtemp(), "g.json")
+        gi = game_icons.GameIcons(path)
+        calls = []
+        fetch = lambda: calls.append(1) or DETECTABLE
+        self.assertTrue(gi.refresh(now=1000, fetch=fetch))
+        self.assertFalse(gi.refresh(now=1000 + 86400, fetch=fetch))                 # still fresh
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(game_icons.GameIcons(path).find({"exe": "gta5.exe"})["id"], GTA5_APP)   # kept on disk
+
+        def offline():
+            raise OSError("offline")
+        self.assertFalse(gi.refresh(now=1000 + 8 * 86400, fetch=offline))
+        self.assertEqual(gi.find({"exe": "gta5.exe"})["id"], GTA5_APP)               # the old list stays
+
+    def test_the_list_comes_from_discord_without_a_key(self):
+        with mock.patch.object(games_db, "_get_json", fake_get_json) as _:
+            gi = game_icons.GameIcons(os.path.join(tempfile.mkdtemp(), "g.json"))
+            self.assertTrue(gi.refresh())
+        self.assertEqual(gi.find({"name": "Hades"})["name"], "Hades")
+
+
+class TestGameIconsOnTheCard(Base):
+    def setUp(self):
+        super().setUp()
+        self.m.icons.index = game_icons.build_index(DETECTABLE)
+
+    def handshakes(self):
+        return [f["client_id"] for f in self.discord.frames if "client_id" in f]
+
+    def test_the_card_comes_from_the_games_own_app(self):
+        self.m.start(self.game(name="Grand Theft Auto V", exe="GTA5.exe", client_id=""))
+        self.assertEqual(self.handshakes()[-1], GTA5_APP)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto V")
+        self.assertEqual(self.m.state()["game_icon"]["id"], GTA5_APP)
+
+    def test_games_discord_doesnt_know_use_kosaksi_co(self):
+        self.m.start(self.game(client_id=""))
+        self.assertEqual(self.handshakes()[-1], APP_ID)
+        self.assertIsNone(self.m.state()["game_icon"])
+
+    def test_an_app_picked_by_hand_wins_and_the_setting_turns_it_off(self):
+        self.m.start(self.game(name="Hades", exe="Hades.exe"))         # this game has its own app set (GAME_ID)
+        self.assertEqual(self.handshakes()[-1], GAME_ID)
+        self.m.cfg["game_icons"] = False
+        self.m.start(self.game(uid="x", name="Hades", exe="Hades.exe", client_id=""))
+        self.assertEqual(self.handshakes()[-1], APP_ID)
+
+    def test_if_discord_refuses_the_games_app_kosaksi_co_steps_in(self):
+        self.discord.bad_client_ids.add(GTA5_APP)
+        self.m.start(self.game(name="Grand Theft Auto V", exe="GTA5.exe", client_id=""))
+        self.assertEqual(self.handshakes()[-1], APP_ID)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto V")
+        self.assertIsNone(self.m.game_icon(self.m.game))                # remembered: not tried again
+        self.m._push()
+        self.assertEqual(self.handshakes()[-1], APP_ID)

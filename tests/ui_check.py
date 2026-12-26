@@ -312,6 +312,26 @@ with sync_playwright() as pw:
         m.cfg["library"] = [steam_game] + [g for g in m.cfg.get("library", []) if g.get("uid") != steam_game["uid"]]
     m.start(dict(steam_game))
     wait(lambda: pg.evaluate("S && S.current && S.current.uid") == steam_game["uid"], 6)    # the panel has caught up
+    m.icons.refresh()                                         # the background loop does this (it's off in this check)
+    check("Discord's game list was fetched (no key)", bool(m.icons.index))
+    m.start(dict(steam_game))
+    check("the card comes from the game's own Discord app, so its logo shows beside your name",
+          wait(lambda: m.ipc and m.ipc.client_id == T.GTA5_APP, 5), m.ipc and m.ipc.client_id)
+    pg.evaluate("sel=null; preview()")                       # the preview follows the live game
+    check("the panel shows that logo in the member list preview", wait(lambda: pg.is_visible("#pvMemIcon")
+          and "app-icons/" + T.GTA5_APP in __import__("urllib.parse").parse.unquote(pg.get_attribute("#pvMemIcon", "src") or ""), 6),
+          pg.get_attribute("#pvMemIcon", "src"))
+    if shots:
+        pg.locator(".dc-member").screenshot(path=os.path.join(shots, "4c2-member-icon.png"))
+    pg.click("[data-page=settings]"); pg.wait_for_timeout(300)
+    check("Settings: the game's logo is on by default", "on" in (pg.get_attribute("#s_gameicons", "class") or ""))
+    pg.click("#s_gameicons")
+    check("switching it off goes back to kosaksi.co's own app", wait(lambda: m.ipc and m.ipc.client_id == T.BUILT_IN_ID, 5)
+          and wait(lambda: pg.is_visible("#pvMemQ") is False and not pg.is_visible("#pvMemIcon"), 3))
+    check("the switch shows it's off", wait(lambda: "on" not in (pg.get_attribute("#s_gameicons", "class") or "").split(), 3))
+    pg.click("#s_gameicons")
+    check("and on again", wait(lambda: m.ipc and m.ipc.client_id == T.GTA5_APP, 5),
+          (m.ipc and m.ipc.client_id, m.cfg.get("game_icons"), m._bad_apps, m.game and m.game.get("name")))
     check("a Steam game's card is clickable: the poster opens its Steam page",
           wait(lambda: isinstance(discord.activity, dict) and (discord.activity.get("assets") or {}).get("large_url")
                == "https://store.steampowered.com/app/271590", 3), discord.activity)
@@ -514,6 +534,11 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(500)
     if shots:
         pg.screenshot(path=os.path.join(shots, "4l-main-picker.png"))
+    pg.click("#mpBadge")
+    check("the main picker's card switch flips", wait(lambda: "on" not in (pg.get_attribute("#mpBadge", "class") or "").split(), 3)
+          and m.cfg.get("main_badge") is False)
+    pg.click("#mpBadge")
+    wait(lambda: "on" in (pg.get_attribute("#mpBadge", "class") or "").split() and m.cfg.get("main_badge") is True, 3)
     pg.click("#mp .mp-card[data-id=ellie]")
     check("pick a main", wait(lambda: m.cfg.get("main") == "ellie", 4))
     check("the app shows your main", wait(lambda: pg.inner_text("#mainChipName") == "Ellie", 4)
@@ -1027,6 +1052,13 @@ with sync_playwright() as pw:
     if shots:
         pg.wait_for_timeout(1400)
         pg.screenshot(path=os.path.join(shots, "15-character-dna.png"), full_page=True)
+    # the "Show on my Discord profile" switch flips and stays flipped (it used to save without moving)
+    _before = "on" in (pg.get_attribute("#s_dnabadge", "class") or "").split()
+    pg.click("#s_dnabadge")
+    check("the Character DNA switch flips", wait(lambda: ("on" in (pg.get_attribute("#s_dnabadge", "class") or "").split()) != _before, 3)
+          and bool(app.manager.cfg.get("dna_badge")) != _before)
+    pg.click("#s_dnabadge")
+    wait(lambda: ("on" in (pg.get_attribute("#s_dnabadge", "class") or "").split()) == _before, 3)
     m.journal.data = saved
 
     # 11y. Customize opened straight from the side menu: choose a game right there

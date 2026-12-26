@@ -67,6 +67,9 @@ For posters of console and unreleased games, add a free RAWG key (https://rawg.i
 - **Diary and Friends** (like Letterboxd, for games): rate every game you've played (half a star to 5), heart it,
   review it and pin your top 4. Join Friends with your Discord login to follow people, see what they play, rate and
   review, like their reviews and visit their profiles. The server is in `server/` (see `server/README.md`).
+- **The game's logo next to your name**: the card goes through the game's own Discord app when Discord knows the
+  game (from Discord's public game list, no key), so its logo shows beside your name in the member list.
+  Not an official Discord feature: Settings has a switch to turn it off.
 - **Milestone moments**: 10, 50, 100 hours in a game, a new longest session or a play streak shows in the app and,
   if you like, on your Discord card for a few minutes. Worked out on your computer from your play journal.
 - **About the game**: each game's page shows its synopsis, developer, publisher, year and platforms (Wikipedia,
