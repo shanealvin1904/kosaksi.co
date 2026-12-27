@@ -120,7 +120,8 @@ class DiscordIPC:
                 self._send(OP_FRAME, {"cmd": cmd, "args": args, "nonce": nonce})
                 while True:
                     op, data = self._recv()
-                    if op == OP_CLOSE:
+                    if op == OP_CLOSE:          # Discord hung up: drop our end too, so the next try reconnects
+                        self.close()
                         raise DiscordIPCError(data.get("message", "Discord closed the connection."))
                     if data.get("nonce") == nonce:
                         break

@@ -13,6 +13,8 @@ class FakeDiscord:
         self.reject_fields = set(reject_fields)
         self.bad_client_ids = set(bad_client_ids)
         self.frames = []            # every command received
+        self.close_next = 0         # say goodbye (OP_CLOSE) instead of answering the next N commands
+        self.drop_next = 0          # hang up without a word on the next N commands (Discord restarting)
         self.activity = "unset"     # what the profile currently shows
         self.conns = []
         self._stop = False
@@ -59,6 +61,16 @@ class FakeDiscord:
                         return
                     self._send(c, 1, {"cmd": "DISPATCH", "evt": "READY", "data": {"v": 1, "user": self.user}})
                     continue
+                if self.close_next:
+                    self.close_next -= 1
+                    self._send(c, 2, {"code": 1000, "message": "Discord closed the connection (going away)."})
+                    c.close()
+                    return
+                if self.drop_next:
+                    self.drop_next -= 1
+                    c.shutdown(socket.SHUT_RDWR)
+                    c.close()
+                    return
                 act = d.get("args", {}).get("activity")
                 bad = self.reject_fields & set(act or {})
                 if bad:

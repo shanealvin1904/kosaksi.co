@@ -659,6 +659,9 @@ class PresenceManager:
             icon = self.game_icon(g)
             if not icon or icon["id"] != cid or "Discord desktop app is open" in str(e):
                 raise
+            refused = "refused the connection" in str(e) or (self.ipc is not None and self.ipc.connected)
+            if not refused:                         # the line dropped (Discord restarting): not the app's fault,
+                raise                               # so the next try uses the game's app again
             self._bad_apps.add(cid)
             if self.ipc and self.ipc.client_id == cid:
                 self.ipc.close()
