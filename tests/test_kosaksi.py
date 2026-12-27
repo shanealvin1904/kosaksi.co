@@ -386,6 +386,16 @@ class TestRobust(Base):
         self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
         self.assertEqual(self.m.last_error, "")
 
+    def test_discord_hanging_up_mid_send_reconnects(self):
+        # Discord sends a goodbye (OP_CLOSE) instead of an answer: kosaksi.co must hang up too and reconnect,
+        # not keep writing into the closed line
+        self.m.start(self.game())
+        self.discord.close_next = 1
+        self.m._push()
+        self.assertEqual(self.m.last_error, "")
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto VI")
+        self.assertTrue(self.m.ipc.connected)
+
     def test_discord_closed_shows_friendly_error(self):
         self.discord.close()
         with self.assertRaises(DiscordIPCError):
@@ -4092,6 +4102,17 @@ class TestGameIconsOnTheCard(Base):
         self.m.cfg["game_icons"] = False
         self.m.start(self.game(uid="x", name="Hades", exe="Hades.exe", client_id=""))
         self.assertEqual(self.handshakes()[-1], APP_ID)
+
+    def test_a_dropped_line_doesnt_cost_the_game_its_logo(self):
+        # Discord restarting while the card is sent is not Discord refusing the game's app: keep using it
+        self.m.start(self.game(name="Grand Theft Auto V", exe="GTA5.exe", client_id=""))
+        self.discord.drop_next = 2
+        with self.assertRaises(DiscordIPCError):
+            self.m._send_card(self.m.game)
+        self.assertEqual(self.m.game_icon(self.m.game)["id"], GTA5_APP)   # not written off
+        self.m._push()                                                      # the keep-alive, a moment later
+        self.assertEqual(self.handshakes()[-1], GTA5_APP)
+        self.assertEqual(self.discord.activity["name"], "Grand Theft Auto V")
 
     def test_if_discord_refuses_the_games_app_kosaksi_co_steps_in(self):
         self.discord.bad_client_ids.add(GTA5_APP)
