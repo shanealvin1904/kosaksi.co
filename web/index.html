@@ -2369,9 +2369,9 @@ const GI={};
 function memIcon(g){
   const img=$("#pvMemIcon"), q=$("#pvMemQ");
   if(!g || !S || S.game_icons===false){ img.style.display="none"; q.style.display="none"; return; }
-  const live = S.current && S.current.uid===g.uid, key=[g.name,g.exe||"",g.client_id||""].join("|");
+  const live = S.current && S.current.uid===g.uid, key=[g.name,g.exe||"",g.path||"",g.client_id||""].join("|");
   let icon = live ? S.game_icon : GI[key];
-  if(!live && !(key in GI)){ GI[key]=null; api("/api/game_icon?"+new URLSearchParams({name:g.name||"",exe:g.exe||"",client_id:g.client_id||""}))
+  if(!live && !(key in GI)){ GI[key]=null; api("/api/game_icon?"+new URLSearchParams({name:g.name||"",exe:g.exe||"",path:g.path||"",client_id:g.client_id||""}))
     .then(j=>{ GI[key]=j.icon; memIcon(sel||S.current); }).catch(()=>{}); }
   if(icon){ const u=imgVia(icon.icon); if(img.getAttribute("src")!==u) img.src=u; img.title=icon.name+" (shown beside your name)"; img.style.display=""; q.style.display="none"; }
   else { img.style.display="none"; q.style.display=""; }

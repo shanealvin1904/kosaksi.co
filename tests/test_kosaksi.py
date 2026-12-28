@@ -2021,7 +2021,8 @@ class TestEdition(unittest.TestCase):
             self.assertEqual(updater.releases(), [])                                             # nothing yet: fine
 
     def test_updates_come_from_its_private_repository_with_a_read_only_key(self):
-        saved = (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN)
+        saved = (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+                 updater.LATEST_PAGE, updater.RELEASES_FEED)
         try:
             updater.use_repo("kosaksi-co/kosaksi-sg", "ghp_testkey")
             self.assertEqual(updater.RELEASES_API, "https://api.github.com/repos/kosaksi-co/kosaksi-sg/releases?per_page=15")
@@ -2043,7 +2044,30 @@ class TestEdition(unittest.TestCase):
             ed = app.edition.load(self.ED)
             self.assertEqual(ed["repo"], "kosaksi-co/kosaksi-sg")
         finally:
-            updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN = saved
+            (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+             updater.LATEST_PAGE, updater.RELEASES_FEED) = saved
+
+    def test_when_githubs_api_is_busy_an_edition_reads_its_own_repositorys_pages(self):
+        saved = (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+                 updater.LATEST_PAGE, updater.RELEASES_FEED)
+        try:
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("KOSAKSI_RELEASES_FEED", None)
+                os.environ.pop("KOSAKSI_LATEST_PAGE", None)
+                updater.use_repo("someone/edition-repo")
+            self.assertEqual(updater.RELEASES_FEED, "https://github.com/someone/edition-repo/releases.atom")
+            self.assertEqual(updater.LATEST_PAGE, "https://github.com/someone/edition-repo/releases/latest")
+            limited = urllib.error.HTTPError("https://api.github.com", 403, "rate limit exceeded", {}, None)
+            asked = []
+            feed = '<a href="https://github.com/someone/edition-repo/releases/tag/xx-v1.2.0"/>'
+            with mock.patch.object(updater, "CHANNEL", "xx"), mock.patch.object(updater, "_get_json", side_effect=limited), \
+                    mock.patch.object(updater, "_get_text", side_effect=lambda u, *a: asked.append(u) or feed), \
+                    mock.patch.object(updater, "_checksums", return_value={}):
+                self.assertEqual([r["tag_name"] for r in updater.releases()], ["xx-v1.2.0"])
+            self.assertEqual(asked, ["https://github.com/someone/edition-repo/releases.atom"])
+        finally:
+            (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+             updater.LATEST_PAGE, updater.RELEASES_FEED) = saved
 
     def test_the_page_is_the_new_experience_for_everyone_and_marks_editions(self):
         html = open(os.path.join(ROOT, "web", "index.html")).read()
@@ -4043,7 +4067,38 @@ class TestGameIconsList(unittest.TestCase):
         self.assertNotIn("playgtav.exe", self.idx["exes"])          # a launcher, not the game
         self.assertNotIn("twin.exe", self.idx["exes"])              # two games share it: neither
         self.assertNotIn("1000000000000000106", self.idx["apps"])   # no icon: it would be a "?" again
-        self.assertEqual(game_icons.build_index("nonsense"), {"apps": {}, "names": {}, "exes": {}})
+        self.assertEqual(game_icons.build_index("nonsense"),
+                         {"apps": {}, "names": {}, "exes": {}, "paths": {}, "v": game_icons.INDEX_VERSION})
+
+    def test_a_program_discord_lists_with_its_folder_needs_that_folder(self):
+        # Discord lists 'dragon ball the breakers/start_game.exe': another game's start_game.exe isn't that game
+        idx = game_icons.build_index([
+            {"id": "1000000000000000201", "name": "Dragon Ball", "icon": "f" * 32,
+             "executables": [{"name": "dragon ball the breakers/start_game.exe", "os": "win32"}]},
+            {"id": "1000000000000000202", "name": "Valve Game", "icon": "f" * 32,
+             "executables": [{"name": ">hl2.exe", "os": "win32"}]},
+            {"id": "1000000000000000203", "name": "Deep A", "icon": "f" * 32, "executables": [{"name": "a/game/x.exe"}]},
+            {"id": "1000000000000000204", "name": "Deep B", "icon": "f" * 32, "executables": [{"name": "b/game/x.exe"}]},
+        ])
+        gi = game_icons.GameIcons(os.path.join(tempfile.mkdtemp(), "g.json"))
+        gi.index = idx
+        self.assertIsNone(gi.find({"name": "Other", "path": "D:/Games/Other Game/start_game.exe", "exe": "start_game.exe"}))
+        self.assertIsNone(gi.find({"name": "Other", "exe": "start_game.exe"}))
+        self.assertEqual(gi.find({"name": "x", "path": r"C:\Steam\steamapps\common\DRAGON BALL THE BREAKERS\start_game.exe"})["id"],
+                         "1000000000000000201")
+        self.assertIsNone(gi.find({"name": "x", "path": "C:/notdragon ball the breakers/start_game.exe"}))  # whole folder names only
+        self.assertEqual(gi.find({"name": "x", "exe": "hl2.exe"})["id"], "1000000000000000202")              # '>' is not part of the name
+        self.assertEqual(gi.find({"name": "x", "path": "C:/b/game/x.exe"})["id"], "1000000000000000204")
+        self.assertIsNone(gi.find({"name": "x", "path": "C:/c/game/x.exe"}))
+
+    def test_a_list_saved_by_the_older_version_is_fetched_again(self):
+        path = os.path.join(tempfile.mkdtemp(), "g.json")
+        with open(path, "w", encoding="utf-8") as f:     # 1.11.0 kept only the program's file name
+            json.dump({"at": time.time(), "index": {"apps": {"1": ["Wrong", "a" * 32]}, "names": {}, "exes": {"start_game.exe": "1"}}}, f)
+        gi = game_icons.GameIcons(path)
+        self.assertIsNone(gi.index)
+        self.assertTrue(gi.refresh(fetch=lambda: DETECTABLE))
+        self.assertEqual(game_icons.GameIcons(path).find({"name": "Hades"})["id"], HADES_APP)
 
     def test_fetched_once_a_week_and_kept_offline(self):
         path = os.path.join(tempfile.mkdtemp(), "g.json")

@@ -136,8 +136,11 @@ TOKEN = ""                       # a special edition's read-only key for its pri
 
 def use_repo(repo, token=""):
     """Read releases from another repository (a special edition's private one), with its read-only key."""
-    global UPDATE_REPO, RELEASES_API, RELEASES_PAGE, RAW_FILE, TOKEN
+    global UPDATE_REPO, RELEASES_API, RELEASES_PAGE, RAW_FILE, TOKEN, LATEST_PAGE, RELEASES_FEED
     UPDATE_REPO = repo
+    # the public pages used when GitHub's API is busy must be this repository's too, not the ordinary app's
+    LATEST_PAGE = os.environ.get("KOSAKSI_LATEST_PAGE") or "https://github.com/%s/releases/latest" % repo
+    RELEASES_FEED = os.environ.get("KOSAKSI_RELEASES_FEED") or "https://github.com/%s/releases.atom" % repo
     RELEASES_API = "https://api.github.com/repos/%s/releases?per_page=15" % repo
     RELEASES_PAGE = "https://github.com/%s/releases" % repo
     RAW_FILE = "https://raw.githubusercontent.com/%s/%%s/CHANGELOG.md" % repo

@@ -1703,7 +1703,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(review)
         elif u.path == "/api/game_icon":
             one = lambda k: (q.get(k) or [""])[0][:300]
-            self._json({"icon": manager.game_icon({"name": one("name"), "exe": one("exe"), "client_id": one("client_id")})})
+            self._json({"icon": manager.game_icon({"name": one("name"), "exe": one("exe"), "path": one("path"),
+                                                     "client_id": one("client_id")})})
         elif u.path == "/api/characters":
             game = (q.get("game") or [""])[0][:120]
             sug = dna.suggested(game)

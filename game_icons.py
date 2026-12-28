@@ -32,17 +32,28 @@ def norm(name):
     return re.sub(r"[^a-z0-9]+", " ", name).strip()
 
 
+INDEX_VERSION = 2   # lists saved by 1.11.0 matched a program by its file name alone: fetched again
+
+
+def norm_path(path):
+    """'C:\\Games\\Hades\\x64\\Hades.exe' -> 'c:/games/hades/x64/hades.exe' (Discord's '>' = 'exactly this name' dropped)."""
+    return str(path or "").strip().lstrip(">").replace("\\", "/").rstrip("/").lower()
+
+
 def exe_key(path):
     """'C:/Games/Hades/x64/Hades.exe' -> 'hades.exe'; 'Hades.app' -> 'hades.app'."""
-    base = re.split(r"[\\/]", str(path or "").strip().rstrip("/\\"))[-1].lower()
-    return base
+    return norm_path(path).split("/")[-1]
 
 
 def build_index(apps):
-    """From Discord's list: {"apps": {id: [name, icon]}, "names": {name: id}, "exes": {program: id}}.
+    """From Discord's list: {"apps": {id: [name, icon]}, "names": {name: id}, "exes": {program: id},
+    "paths": {program: [[folder/program, id], ...]}, "v": INDEX_VERSION}.
+    Discord names many programs with their folder ('dragon ball the breakers/start_game.exe'): those only match a
+    game whose path ends with that folder and program, so another game's 'start_game.exe' doesn't get its logo.
     A name or program shared by two different games is dropped, so it never picks the wrong one."""
-    out = {"apps": {}, "names": {}, "exes": {}}
-    taken = {"names": set(), "exes": set()}
+    out = {"apps": {}, "names": {}, "exes": {}, "paths": {}, "v": INDEX_VERSION}
+    taken = {"names": set(), "exes": set(), "suffixes": set()}
+    suffix = {}
 
     def put(kind, key, aid):
         if not key or key in taken[kind]:
@@ -65,9 +76,22 @@ def build_index(apps):
         for n in [name] + [x for x in (a.get("aliases") or []) if isinstance(x, str)]:
             put("names", norm(n), aid)
         for e in a.get("executables") or []:
-            key = exe_key((e or {}).get("name") if isinstance(e, dict) else None)
-            if key and key not in GENERIC_EXES and not (e or {}).get("is_launcher"):
+            if not isinstance(e, dict) or e.get("is_launcher") or not isinstance(e.get("name"), str):
+                continue
+            full = norm_path(e["name"])
+            key = full.split("/")[-1]
+            if not key or key in GENERIC_EXES:
+                continue
+            if "/" not in full:
                 put("exes", key, aid)
+            elif full not in taken["suffixes"]:
+                if suffix.get(full, aid) != aid:
+                    del suffix[full]
+                    taken["suffixes"].add(full)
+                else:
+                    suffix[full] = aid
+    for full, aid in suffix.items():
+        out["paths"].setdefault(full.split("/")[-1], []).append([full, aid])
     return out
 
 
@@ -88,7 +112,8 @@ class GameIcons:
         try:
             with open(self.path, encoding="utf-8") as f:
                 d = json.load(f)
-            if isinstance(d.get("index"), dict) and isinstance(d["index"].get("apps"), dict):
+            if isinstance(d.get("index"), dict) and isinstance(d["index"].get("apps"), dict) \
+                    and d["index"].get("v") == INDEX_VERSION:
                 self.index, self.at = d["index"], float(d.get("at") or 0)
         except (OSError, ValueError, AttributeError):
             pass
@@ -128,12 +153,17 @@ class GameIcons:
         if not idx or not game:
             return None
         aid = None
-        for p in (game.get("exe"), game.get("path")):
-            key = exe_key(p)
-            if key and key not in GENERIC_EXES:
-                aid = idx["exes"].get(key) or (idx["exes"].get(key + ".exe") if "." not in key else None)
-                if aid:
-                    break
+        for p in (game.get("path"), game.get("exe")):
+            full = norm_path(p)
+            key = full.split("/")[-1]
+            if not key or key in GENERIC_EXES:
+                continue
+            # the longest folder/program Discord lists that this game's path ends with
+            fits = [(len(s), a) for s, a in (idx.get("paths") or {}).get(key, []) if full == s or full.endswith("/" + s)]
+            aid = max(fits)[1] if fits else None
+            aid = aid or idx["exes"].get(key) or (idx["exes"].get(key + ".exe") if "." not in key else None)
+            if aid:
+                break
         if not aid:
             aid = idx["names"].get(norm(game.get("name")))
         app = idx["apps"].get(aid) if aid else None
