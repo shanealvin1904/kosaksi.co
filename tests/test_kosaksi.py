@@ -197,6 +197,9 @@ def log_in(manager, login):
 def wipe_config():
     if os.path.exists(app.CONFIG_PATH):
         os.remove(app.CONFIG_PATH)
+    journal_path = os.path.join(os.path.dirname(app.CONFIG_PATH), "journal.json")
+    if os.path.exists(journal_path):          # sessions from an earlier test mustn't count in the next one
+        os.remove(journal_path)
 
 
 @unittest.skipUnless(UNIX, "fake Discord uses a unix socket")
@@ -2044,6 +2047,51 @@ class TestEdition(unittest.TestCase):
             self.assertEqual(ed["repo"], "kosaksi-co/kosaksi-sg")
         finally:
             updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN = saved
+
+    def test_its_updates_keep_working_when_the_api_says_no_or_its_key_expires(self):
+        saved = (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+                 updater.RELEASES_FEED, updater.LATEST_PAGE)
+        repo = "example-org/example-edition"
+        try:
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("KOSAKSI_RELEASES_FEED", None)
+                os.environ.pop("KOSAKSI_LATEST_PAGE", None)
+                updater.use_repo(repo, "ghp_testkey")
+            # the fallbacks read the edition's own repository, where its releases are
+            self.assertEqual(updater.RELEASES_FEED, "https://github.com/%s/releases.atom" % repo)
+            self.assertEqual(updater.LATEST_PAGE, "https://github.com/%s/releases/latest" % repo)
+            feed = '<feed><entry><link href="https://github.com/%s/releases/tag/sg-v1.5.4"/></entry></feed>' % repo
+            limited = urllib.error.HTTPError("https://api.github.com", 403, "rate limit exceeded", {}, None)
+            seen = []
+            with mock.patch.object(updater, "CHANNEL", "sg"), mock.patch.object(updater, "_get_json", side_effect=limited), \
+                    mock.patch.object(updater, "_get_text", side_effect=lambda u: seen.append(u) or feed), \
+                    mock.patch.object(updater, "_checksums", return_value={"kosaksi.co.exe": "c" * 64}):
+                got = updater.releases()
+            self.assertEqual(seen, ["https://github.com/%s/releases.atom" % repo])
+            self.assertEqual([r["tag_name"] for r in got], ["sg-v1.5.4"])
+            self.assertEqual(updater.pick_asset(got[0], "windows")["browser_download_url"],
+                             "https://github.com/%s/releases/download/sg-v1.5.4/kosaksi.co.exe" % repo)
+            # an expired key: try again without it, and download straight from the release page
+            api = "https://api.github.com/repos/%s/releases/assets/9" % repo
+            rel = [{"tag_name": "sg-v1.5.5", "prerelease": True, "assets": [{"name": "kosaksi.co.exe", "url": api,
+                    "digest": "sha256:" + "d" * 64,
+                    "browser_download_url": "https://github.com/%s/releases/download/sg-v1.5.5/kosaksi.co.exe" % repo}]}]
+            calls = []
+
+            def get(url):
+                calls.append(updater._headers(url).get("Authorization"))
+                if updater.TOKEN:
+                    raise urllib.error.HTTPError(url, 401, "Bad credentials", {}, None)
+                return rel
+            with mock.patch.object(updater, "CHANNEL", "sg"), mock.patch.object(updater, "_get_json", side_effect=get):
+                got = updater.releases()
+                self.assertEqual([r["tag_name"] for r in got], ["sg-v1.5.5"])
+                self.assertEqual(calls, ["Bearer ghp_testkey", None])
+                self.assertEqual(updater.summary(got[0], "1.5.0", "windows")["asset"]["url"],
+                                 rel[0]["assets"][0]["browser_download_url"])
+        finally:
+            (updater.UPDATE_REPO, updater.RELEASES_API, updater.RELEASES_PAGE, updater.RAW_FILE, updater.TOKEN,
+             updater.RELEASES_FEED, updater.LATEST_PAGE) = saved
 
     def test_the_page_is_the_new_experience_for_everyone_and_marks_editions(self):
         html = open(os.path.join(ROOT, "web", "index.html")).read()

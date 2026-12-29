@@ -136,11 +136,14 @@ TOKEN = ""                       # a special edition's read-only key for its pri
 
 def use_repo(repo, token=""):
     """Read releases from another repository (a special edition's private one), with its read-only key."""
-    global UPDATE_REPO, RELEASES_API, RELEASES_PAGE, RAW_FILE, TOKEN
+    global UPDATE_REPO, RELEASES_API, RELEASES_PAGE, RAW_FILE, TOKEN, RELEASES_FEED, LATEST_PAGE
     UPDATE_REPO = repo
     RELEASES_API = "https://api.github.com/repos/%s/releases?per_page=15" % repo
     RELEASES_PAGE = "https://github.com/%s/releases" % repo
     RAW_FILE = "https://raw.githubusercontent.com/%s/%%s/CHANGELOG.md" % repo
+    # the fallbacks for when GitHub's API says no must read this repository too, not the ordinary app's
+    RELEASES_FEED = os.environ.get("KOSAKSI_RELEASES_FEED") or "https://github.com/%s/releases.atom" % repo
+    LATEST_PAGE = os.environ.get("KOSAKSI_LATEST_PAGE") or "https://github.com/%s/releases/latest" % repo
     TOKEN = token or ""
 
 
@@ -293,10 +296,16 @@ def _checksums(url):
 
 def releases():
     """Published releases, newest version first (drafts and pre-releases are skipped)."""
+    global TOKEN
     try:
         data = _get_json(RELEASES_API)
     except urllib.error.HTTPError as e:
-        if e.code not in (403, 429) or TOKEN:          # with a key there's no public page to fall back on
+        if e.code == 401 and TOKEN:
+            # the edition's key has expired or was replaced: without it, updates still work while its
+            # repository is public, instead of failing on every check until a new copy is installed by hand
+            TOKEN = ""
+            return releases()
+        if e.code not in (403, 429):
             raise
         data = _channel_without_api() if CHANNEL else _latest_without_api()
     if isinstance(data, dict):
