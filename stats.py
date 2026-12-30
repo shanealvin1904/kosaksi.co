@@ -97,11 +97,18 @@ def playtime(sessions, library=(), now=None, local=time.localtime):
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
+def review_year(now=None, local=time.localtime):
+    """The year Year in review looks back on: this year, except in January, when it's the year that just ended
+    (on 1 January this year has nothing to look back on yet, and that's when people want last year's)."""
+    t = local(time.time() if now is None else now)
+    return t.tm_year - 1 if t.tm_mon == 1 else t.tm_year
+
+
 def year_review(sessions, library=(), year=None, now=None, local=time.localtime):
     """Your year in games: totals, top games, longest session, busiest day and month, favourite time to play.
     Only sessions that started in that year count."""
     now = time.time() if now is None else now
-    year = int(year or local(now).tm_year)
+    year = int(year or review_year(now, local))
     mine = [s for s in sessions if local(s["start"]).tm_year == year]
     if not mine:
         return {"empty": True, "year": year}

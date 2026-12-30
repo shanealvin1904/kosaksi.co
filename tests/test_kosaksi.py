@@ -1159,6 +1159,22 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(st["account"]["id"], "111")
         self.assertEqual(st["auth_error"], "")
 
+    def test_04y_year_in_review_in_january_is_last_years(self):
+        T = lambda y, mo, d, h: time.mktime((y, mo, d, h, 0, 0, 0, 0, -1))
+        with app.manager.journal.lock:
+            keep = list(app.manager.journal.data["sessions"])
+            app.manager.journal.data["sessions"] = [{"uid": "y", "name": "Hades", "start": T(2026, 11, 3, 20),
+                                                     "end": T(2026, 11, 3, 21), "secs": 3600}]
+        try:
+            with mock.patch.object(stats, "review_year", return_value=2026):    # as on 2 January 2027
+                code, r = self.call("/api/year")
+            self.assertEqual((code, r["empty"], r["year"], r["total"]), (200, False, 2026, 3600))
+            code, r = self.call("/api/year?year=2027")                              # asked for: that year
+            self.assertEqual((r["empty"], r["year"]), (True, 2027))
+        finally:
+            with app.manager.journal.lock:
+                app.manager.journal.data["sessions"] = keep
+
     def test_05_search(self):
         _, j = self.call("/api/search?q=gta%20v")
         self.assertEqual(j["results"][0]["name"], "Grand Theft Auto V")
@@ -3612,6 +3628,18 @@ class TestYearInReview(unittest.TestCase):
         self.assertEqual(r["streak"], 2)
         self.assertEqual(r["favourite_time"], "Evening")
         self.assertTrue(stats.year_review(sessions, lib, 2024)["empty"])
+
+    def test_in_january_it_looks_back_on_the_year_that_just_ended(self):
+        T = lambda y, mo, d, h: time.mktime((y, mo, d, h, 0, 0, 0, 0, -1))
+        self.assertEqual(stats.review_year(T(2027, 1, 1, 0) + 60), 2026)       # just after midnight on New Year
+        self.assertEqual(stats.review_year(T(2027, 1, 31, 23)), 2026)
+        self.assertEqual(stats.review_year(T(2027, 2, 1, 12)), 2027)
+        self.assertEqual(stats.review_year(T(2026, 12, 31, 23)), 2026)
+        sessions = [{"uid": "a", "name": "Elden Ring", "start": T(2026, 11, 3, 20), "secs": 3600}]
+        r = stats.year_review(sessions, (), now=T(2027, 1, 2, 12))                # no year asked: last year's
+        self.assertEqual((r["empty"], r["year"], r["total"]), (False, 2026, 3600))
+        self.assertEqual(stats.year_review(sessions, (), 2027, now=T(2027, 1, 2, 12))["empty"], True)
+
 
     def test_share_card_is_saved_safely(self):
         import base64
