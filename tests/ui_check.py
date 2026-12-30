@@ -399,8 +399,8 @@ with sync_playwright() as pw:
     wait(lambda: isinstance(discord.activity, dict) and discord.activity.get("name") == lib[0]["name"], 5)
     pg.wait_for_timeout(2500)
 
-    # 4c. Year in review, with some of this year's play in the journal
-    _Y = time.localtime().tm_year
+    # 4c. Year in review, with some of the reviewed year's play in the journal (in January: the year just ended)
+    _Y = time.localtime().tm_year - (1 if time.localtime().tm_mon == 1 else 0)
     _T = lambda mo, d, h: time.mktime((_Y, mo, d, h, 0, 0, 0, 0, -1))
     with m.journal.lock:
         m.journal.data["sessions"] += [

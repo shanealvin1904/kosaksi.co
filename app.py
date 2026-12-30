@@ -1692,9 +1692,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(stats.playtime(manager.journal.sessions(), manager.cfg.get("library") or []))
         elif u.path == "/api/year":
             try:
-                year = int((q.get("year") or [time.strftime("%Y")])[0])
+                year = int((q.get("year") or [stats.review_year()])[0])
             except ValueError:
-                year = int(time.strftime("%Y"))
+                year = stats.review_year()
             review = stats.year_review(manager.journal.sessions(), manager.cfg.get("library") or [], year)
             if not review.get("empty"):
                 d = dna.character_dna([s for s in manager.journal.sessions()

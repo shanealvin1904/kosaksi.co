@@ -2624,8 +2624,10 @@ $("#frBox").addEventListener("click", async e=>{
 let YR=null;
 function hrs(secs){ const h=secs/3600; return h>=10 ? Math.round(h)+"h" : h>=1 ? h.toFixed(1).replace(/\.0$/,"")+"h" : Math.max(1,Math.round(secs/60))+"m"; }
 function imgVia(u){ return u ? "/api/img?u="+encodeURIComponent(u) : ""; }
+// the year to look back on: this one, except in January, when it's the year that just ended (as stats.review_year)
+function reviewYear(){ const d=new Date(); return d.getFullYear()-(d.getMonth()===0?1:0); }
 async function yearOpen(){
-  const year=new Date().getFullYear();
+  const year=reviewYear();
   try{ YR=await api("/api/year?year="+year); }catch(e){ $("#yrBox").innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
   if(YR.empty){ $("#yrBox").innerHTML=`<div class="yhero"><small>KOSAKSI.CO · ${year}</small><h1>${year} in <span>games</span></h1></div>
     <div class="box"><b>Nothing to look back on yet.</b><p class="hint" style="margin:6px 0 0">Play something with kosaksi.co showing it, and your year fills in here.</p></div>`; return; }
@@ -2680,7 +2682,7 @@ async function yearCard(){
     b.textContent="Saved ✓"; setTimeout(()=>b.textContent=t,2500); return j;
   }catch(e){ toast("Couldn't make the card: "+e.message,true); b.textContent=t; }
 }
-$("#navYear").textContent=new Date().getFullYear()+" in review";
+$("#navYear").textContent=reviewYear()+" in review";
 
 /* ---------- while you're live: status line, party size, hide ---------- */
 const LIVE_PRESETS=["Ranked","Chilling","Grinding","Story mode","In a lobby","Free roam","With the squad","Speedrunning"];
