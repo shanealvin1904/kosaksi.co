@@ -3592,6 +3592,13 @@ class TestAwayAndPrivacy(Base):
 
 
 class TestYearInReview(unittest.TestCase):
+    def test_a_year_with_more_than_30_games_counts_them_all(self):
+        T = lambda d: time.mktime((2026, 5, 1 + d % 28, 20, 0, 0, 0, 0, -1))
+        sessions = [{"uid": "g%d" % i, "name": "Game %d" % i, "start": T(i), "secs": 3600 + i} for i in range(42)]
+        r = stats.year_review(sessions, [], 2026, now=T(0))
+        self.assertEqual(r["games_count"], 42)                      # not just the top 30
+        self.assertEqual(len(r["top"]), 5)
+
     def test_a_year_of_play(self):
         T = lambda y, mo, d, h: time.mktime((y, mo, d, h, 0, 0, 0, 0, -1))
         sessions = [

@@ -411,6 +411,8 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#yrBox .ytile", timeout=5000)
     check("Year in review opens", "in games" in pg.inner_text("#yrBox") and "Your top games" in pg.inner_text("#yrBox"))
     check("with your top game first", pg.locator("#yrBox .ytop .tg b").first.inner_text() == lib[0]["name"])
+    check("and counts read right (1 day, 2 days)", pg.evaluate('plural(1,"day")==="1 day" && plural(2,"day")==="2 days"')
+          and not re.search(r"\b1 (sessions|days|games)\b", pg.inner_text("#yrBox")))
     pg.wait_for_timeout(900)
     if shots:
         pg.screenshot(path=os.path.join(shots, "4c-year.png"))

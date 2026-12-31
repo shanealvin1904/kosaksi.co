@@ -117,7 +117,8 @@ def year_review(sessions, library=(), year=None, now=None, local=time.localtime)
     fav = max(base["when"], key=lambda w: w["secs"])
     return {
         "empty": False, "year": year,
-        "total": base["total"], "sessions": base["sessions"], "games_count": len(base["games"]),
+        # every game played that year (base["games"] keeps only the top 30)
+        "total": base["total"], "sessions": base["sessions"], "games_count": len({s.get("uid") or s.get("name") for s in mine}),
         "days_played": sum(1 for v in days.values() if v >= 60),
         "top": base["games"][:5],
         "longest": base["longest"],
