@@ -13,6 +13,7 @@ import threading
 import uuid
 
 OP_HANDSHAKE, OP_FRAME, OP_CLOSE = 0, 1, 2
+TIMEOUT = 5          # seconds to wait for Discord to answer (macOS/Linux)
 
 
 class DiscordIPCError(Exception):
@@ -59,7 +60,7 @@ class DiscordIPC:
                     if not os.path.exists(path):
                         continue
                     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                    s.settimeout(5)
+                    s.settimeout(TIMEOUT)
                     s.connect(path)
                     self._sock = s
                 break
@@ -68,8 +69,17 @@ class DiscordIPC:
         else:
             raise DiscordIPCError("Couldn't find Discord. Make sure the Discord desktop app is open "
                                   "(the browser version can't show game activity).")
-        self._send(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id})
-        op, data = self._recv()
+        try:
+            self._send(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id})
+            op, data = self._recv()
+        except (OSError, struct.error, ValueError) as e:
+            # Discord is starting, restarting or busy: it took the connection but didn't answer properly.
+            # Say so as a normal Discord error, so the app waits and tries again instead of stopping.
+            self.close()
+            raise DiscordIPCError("Discord didn't answer (%s). Trying again in a moment." % (e or "no reply"))
+        if not isinstance(data, dict):
+            self.close()
+            raise DiscordIPCError("Discord didn't answer properly. Trying again in a moment.")
         if op == OP_CLOSE or data.get("evt") == "ERROR":
             msg = data.get("message") or data.get("data", {}).get("message") or "handshake refused"
             self.close()
@@ -124,7 +134,7 @@ class DiscordIPC:
                         raise DiscordIPCError(data.get("message", "Discord closed the connection."))
                     if data.get("nonce") == nonce:
                         break
-            except (OSError, struct.error) as e:
+            except (OSError, struct.error, ValueError) as e:     # ValueError: a garbled reply
                 self.close()
                 raise DiscordIPCError("Lost connection to Discord (%s)." % e)
             if data.get("evt") == "ERROR":

@@ -1367,69 +1367,72 @@ class PresenceManager:
         while True:
             time.sleep(1)
             now = time.time()
-            if now - last_tick > SLEEP_GAP:                 # the computer was asleep
-                self.journal.gap(last_tick, now)
-            last_tick = now
-            self.journal.checkpoint(now)
-            self.check_still_playing(now)
-            if int(now) % 5 == 0 and (self.cfg.get("away_minutes") or self.away_paused):
-                self.check_away(idle_seconds())
-            with self.lock:
-                g = self.game
-                if g and g.get("rotate") == "hour" and rotation_of(g) and g.get("style", "poster") == "poster":
-                    hour = int(now // 3600)
-                    if getattr(self, "_rot_hour", None) not in (None, hour):
+            try:
+                if now - last_tick > SLEEP_GAP:                 # the computer was asleep
+                    self.journal.gap(last_tick, now)
+                last_tick = now
+                self.journal.checkpoint(now)
+                self.check_still_playing(now)
+                if int(now) % 5 == 0 and (self.cfg.get("away_minutes") or self.away_paused):
+                    self.check_away(idle_seconds())
+                with self.lock:
+                    g = self.game
+                    if g and g.get("rotate") == "hour" and rotation_of(g) and g.get("style", "poster") == "poster":
+                        hour = int(now // 3600)
+                        if getattr(self, "_rot_hour", None) not in (None, hour):
+                            self._push()
+                        self._rot_hour = hour
+                if self.game and now - last_moment >= 30:
+                    last_moment = now
+                    self.check_moments(now)
+                with self.lock:
+                    g = self.game
+                    if g and g.get("players") and moments._steam_id(g):
+                        self.players_now(moments._steam_id(g), now)
+                    if self.moment and now >= self.moment["until"]:
+                        self.moment = None
+                        if g:
+                            self._push()               # back to the usual card once the moment has had its minutes
+                with self.lock:
+                    g = self.game
+                    if g and g.get("style") == "slideshow":
+                        interval = max(20, int(g.get("slide_seconds") or 30))  # Discord rate-limits updates
+                        if now - last_frame >= interval:
+                            last_frame = now
+                            self.frame_index += 1
+                            self._push()
+                    if g and self.last_error and now - last_retry > 15:
+                        last_retry = now
                         self._push()
-                    self._rot_hour = hour
-            if self.game and now - last_moment >= 30:
-                last_moment = now
-                self.check_moments(now)
-            with self.lock:
-                g = self.game
-                if g and g.get("players") and moments._steam_id(g):
-                    self.players_now(moments._steam_id(g), now)
-                if self.moment and now >= self.moment["until"]:
-                    self.moment = None
-                    if g:
-                        self._push()               # back to the usual card once the moment has had its minutes
-            with self.lock:
-                g = self.game
-                if g and g.get("style") == "slideshow":
-                    interval = max(20, int(g.get("slide_seconds") or 30))  # Discord rate-limits updates
-                    if now - last_frame >= interval:
-                        last_frame = now
-                        self.frame_index += 1
+                    elif g and now - getattr(self, "last_push", 0) > 30:
+                        # keep-alive: re-sends the card so it comes back if Discord was restarted
                         self._push()
-                if g and self.last_error and now - last_retry > 15:
-                    last_retry = now
-                    self._push()
-                elif g and now - getattr(self, "last_push", 0) > 30:
-                    # keep-alive: re-sends the card so it comes back if Discord was restarted
-                    self._push()
-                elif not g and self.logged_in and not (self.ipc and self.ipc.connected) \
-                        and now - last_hello > 20 and self.default_client_id():
-                    last_hello = now      # quietly reconnect so the panel knows which account is signed in
-                    try:
-                        self._client(self.default_client_id())
-                    except DiscordIPCError:
-                        pass
-            if self.social.joined and social.base_url():
-                if self.game and not self.hidden and now - self._now_sent > social.NOW_EVERY:
-                    self.tell_friends(self.game)
-                if now - last_social > 300:
-                    last_social = now
-                    self.social.later(self.sync_friends)
-            if now - last_icons > 6 * 3600 and self.cfg.get("game_icons") is not False:
-                last_icons = now
-                self.icons.refresh_soon()                  # fetched again only once a week
-            if self.logged_in and now - last_refresh > 3600:
-                last_refresh = now
-                self.refresh_login()
-            # every 5 s when nothing's running; every 15 s while a detected game runs (only to see it close)
-            every = 14 if (self.game and self.started_by_auto) else 4
-            if self.cfg.get("auto_detect") and self.logged_in and now - last_detect > every:
-                last_detect = now
-                self._auto_detect()
+                    elif not g and self.logged_in and not (self.ipc and self.ipc.connected) \
+                            and now - last_hello > 20 and self.default_client_id():
+                        last_hello = now      # quietly reconnect so the panel knows which account is signed in
+                        try:
+                            self._client(self.default_client_id())
+                        except DiscordIPCError:
+                            pass
+                if self.social.joined and social.base_url():
+                    if self.game and not self.hidden and now - self._now_sent > social.NOW_EVERY:
+                        self.tell_friends(self.game)
+                    if now - last_social > 300:
+                        last_social = now
+                        self.social.later(self.sync_friends)
+                if now - last_icons > 6 * 3600 and self.cfg.get("game_icons") is not False:
+                    last_icons = now
+                    self.icons.refresh_soon()                  # fetched again only once a week
+                if self.logged_in and now - last_refresh > 3600:
+                    last_refresh = now
+                    self.refresh_login()
+                # every 5 s when nothing's running; every 15 s while a detected game runs (only to see it close)
+                every = 14 if (self.game and self.started_by_auto) else 4
+                if self.cfg.get("auto_detect") and self.logged_in and now - last_detect > every:
+                    last_detect = now
+                    self._auto_detect()
+            except Exception as e:                   # one bad tick must never stop the card, auto-detect and the
+                print("Background check failed (carrying on):", repr(e))   # journal for the rest of the session
 
     # -- "Still playing?": a session started by hand (phone and console games) stops by itself after a while
     def manual_limit(self):
