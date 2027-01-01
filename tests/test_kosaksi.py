@@ -358,6 +358,72 @@ class TestCard(Base):
 
 # ----------------------------------------------------------------- 3. Robustness
 class TestRobust(Base):
+    def _odd_discord(self, reply):
+        """A Discord that takes the connection, reads the hello, then answers with `reply` (raw bytes, or None
+        to say nothing at all), like Discord does while it's starting, updating or restarting."""
+        import socket as sk
+        folder = tempfile.mkdtemp(prefix="odd-discord-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "discord-ipc-0")
+        srv = sk.socket(sk.AF_UNIX, sk.SOCK_STREAM)
+        srv.bind(path)
+        srv.listen(1)
+        self.addCleanup(srv.close)
+        conns = []
+        self.addCleanup(lambda: [c.close() for c in conns])
+
+        def serve():
+            try:
+                c, _ = srv.accept()
+            except OSError:
+                return
+            conns.append(c)
+            c.recv(4096)
+            if reply is not None:
+                c.sendall(reply)
+        threading.Thread(target=serve, daemon=True).start()
+        p = mock.patch.object(DiscordIPC, "_candidate_paths", staticmethod(lambda: [path]))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_discord_that_doesnt_answer_the_hello_is_a_normal_discord_error(self):
+        # it used to escape as a timeout / broken JSON, which stopped the background loop for good
+        import discord_ipc
+        with mock.patch.object(discord_ipc, "TIMEOUT", 0.3):
+            self._odd_discord(None)
+            with self.assertRaises(DiscordIPCError) as e:
+                DiscordIPC(APP_ID).connect()
+        self.assertIn("didn't answer", str(e.exception))
+
+    def test_discord_garbled_hello_is_a_normal_discord_error(self):
+        import struct
+        self._odd_discord(struct.pack("<II", 1, 5) + b"{oops")
+        ipc = DiscordIPC(APP_ID)
+        with self.assertRaises(DiscordIPCError):
+            ipc.connect()
+        self.assertFalse(ipc.connected)
+
+    def test_one_bad_tick_doesnt_stop_the_background_loop(self):
+        self.m.journal.begin({"uid": "a", "name": "GTA V"}, now=0)
+        ticks = iter([100.0 + i for i in range(8)])
+        def fake_time():
+            try:
+                return next(ticks)
+            except StopIteration:
+                raise KeyboardInterrupt
+        calls = []
+        def flaky(now=None):
+            calls.append(now)
+            if len(calls) == 1:
+                raise RuntimeError("something odd")
+        with mock.patch.object(app.time, "time", fake_time), mock.patch.object(app.time, "sleep", lambda s: None), \
+                mock.patch.object(self.m, "check_still_playing", flaky), mock.patch.object(self.m, "_send"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            with self.assertRaises(KeyboardInterrupt):
+                self.m._loop()
+        self.assertGreater(len(calls), 3)                      # it went on ticking after the error
+        self.assertIn("something odd", out.getvalue())
+
     def test_older_discord_rejecting_new_fields(self):
         self.discord.reject_fields = {"name", "status_display_type"}
         self.m.start(self.game())
